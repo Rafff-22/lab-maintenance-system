@@ -17,12 +17,12 @@ Centang `[x]` setiap sub-task yang selesai. Kerjakan fase sesuai urutan dan hany
 - [x] Navigasi antar halaman dapat diuji klik di browser dengan data dummy realistis
 
 ## Phase 2: Frontend Implementation (Laravel + Livewire + Tailwind, mock data)
-- [ ] Inisialisasi proyek Laravel, Livewire, dan Tailwind sesuai AGENTS.md
-- [ ] Buat `.env.example`
-- [ ] Pecah layout menjadi komponen Blade dan Livewire
-- [ ] Implementasi seluruh halaman dari Phase 1 menggunakan mock data terpisah
-- [ ] Badge status dan prioritas tampil konsisten dengan palet PRD
-- [ ] Tampilan responsif di layar kecil
+- [x] Inisialisasi proyek Laravel, Livewire, dan Tailwind sesuai AGENTS.md
+- [x] Buat `.env.example`
+- [x] Pecah layout menjadi komponen Blade dan Livewire
+- [x] Implementasi seluruh halaman dari Phase 1 menggunakan mock data terpisah
+- [x] Badge status dan prioritas tampil konsisten dengan palet PRD
+- [x] Tampilan responsif di layar kecil
 
 ## Phase 3: Backend & Database Implementation
 - [ ] Migrasi untuk seluruh tabel di PRD (`users`, `roles`, `role_user`, `labs`, `computers`, `tickets`, `ticket_comments`, `ticket_histories`, `repair_logs`, `sla_policies`)
