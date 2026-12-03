@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Pengguna — LabCare</title>
+  <meta name="description" content="Manajemen pengguna, penetapan role, dan persetujuan akun oleh Super Admin.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="manajemen-user" data-role="super_admin" data-title="Manajemen Pengguna" data-subtitle="Akun & penetapan role">
+  <div class="min-h-screen lg:pl-64">
+    <aside id="sidebar"></aside>
+    <div class="flex min-h-screen flex-col">
+      <header id="topbar"></header>
+
+      <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-[1400px] space-y-4">
+          <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-[21px] font-extrabold tracking-tight text-navy-900">Manajemen pengguna</h2>
+              <p class="mt-1 text-[11.5px] text-slate-500">Tetapkan role dan status akun. Registrasi mandiri masuk sebagai akun pending tanpa role.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="register.html" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[11.5px] font-bold text-slate-600 shadow-sm transition hover:bg-slate-50"><span data-icon="external-link" class="text-[13px]"></span> Lihat form registrasi</a>
+            </div>
+          </section>
+
+          <section id="pending-wrapper" class="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-card">
+            <div class="flex flex-col gap-2 border-b border-amber-100 bg-amber-50/60 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 class="flex items-center gap-2 text-[12.5px] font-bold text-amber-900"><span data-icon="user-plus" class="text-[14px]"></span> Akun menunggu persetujuan</h3>
+                <p class="mt-0.5 text-[10px] text-amber-800/60">Akun ini belum memiliki role dan belum dapat mengakses fitur.</p>
+              </div>
+              <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[9.5px] font-bold text-amber-700 ring-1 ring-inset ring-amber-200"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Perlu tindakan</span>
+            </div>
+            <div id="pending-list"></div>
+          </section>
+
+          <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div class="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h3 class="text-[12.5px] font-bold text-navy-900">Semua pengguna</h3>
+                <p class="mt-0.5 text-[10px] text-slate-400">Satu pengguna boleh memiliki lebih dari satu role.</p>
+              </div>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <div class="relative">
+                  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-slate-400" data-icon="search"></span>
+                  <input id="user-search" type="search" placeholder="Cari nama, email, username…" aria-label="Cari pengguna" class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[11.5px] text-ink shadow-sm placeholder:text-slate-400 focus:border-navy-300 focus:outline-none sm:w-60">
+                </div>
+                <select id="user-role-filter" aria-label="Filter role" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none">
+                  <option value="all">Semua role</option>
+                  <option value="asisten">Asisten Lab</option>
+                  <option value="teknisi">Teknisi</option>
+                  <option value="kepala_lab">Kepala Lab</option>
+                  <option value="super_admin">Super Admin</option>
+                  <option value="none">Belum ada role</option>
+                </select>
+                <select id="user-status-filter" aria-label="Filter status" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none">
+                  <option value="all">Semua status</option>
+                  <option value="active">Aktif</option>
+                  <option value="pending">Menunggu</option>
+                  <option value="inactive">Nonaktif</option>
+                </select>
+              </div>
+            </div>
+            <div id="user-count" class="border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[10px] font-semibold text-slate-400">12 pengguna ditampilkan</div>
+            <div id="user-table"></div>
+          </section>
+
+          <div class="flex flex-col gap-3 rounded-xl border border-dashed border-navy-200 bg-navy-50/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-2.5">
+              <span class="mt-0.5 text-[15px] text-navy-600" data-icon="shield"></span>
+              <p class="text-[10px] leading-relaxed text-navy-900/75"><b>RBAC:</b> hanya Super Admin yang dapat mengelola pengguna dan role. Kepala Lab tidak memiliki akses ke halaman ini.</p>
+            </div>
+            <a href="dashboard-super-admin.html" class="shrink-0 text-[10px] font-bold text-navy-700 hover:underline">Kembali ke dasbor →</a>
+          </div>
+        </div>
+      </main>
+
+      <footer id="footer"></footer>
+    </div>
+  </div>
+
+  <div id="user-modal" data-modal class="fixed inset-0 z-[60] hidden items-center justify-center bg-navy-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="user-modal-name" aria-hidden="true">
+    <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div class="min-w-0">
+          <h2 id="user-modal-name" class="truncate text-[14px] font-extrabold text-navy-900">Nama pengguna</h2>
+          <p id="user-modal-email" class="mt-0.5 truncate text-[10.5px] text-slate-400">email@lab.ac.id</p>
+        </div>
+        <button type="button" data-modal-close class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[16px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup"><span data-icon="x"></span></button>
+      </div>
+      <form id="user-form" class="space-y-4 p-5">
+        <fieldset>
+          <legend class="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Role pengguna</legend>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-navy-200">
+              <input type="checkbox" name="roles" value="asisten" class="mt-0.5 h-3.5 w-3.5 rounded border-slate-300">
+              <span><span class="block text-[11px] font-bold text-navy-900">Asisten Lab</span><span class="mt-0.5 block text-[9.5px] leading-relaxed text-slate-400">Melaporkan kerusakan dan memantau tiket sendiri.</span></span>
+            </label>
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-navy-200">
+              <input type="checkbox" name="roles" value="teknisi" class="mt-0.5 h-3.5 w-3.5 rounded border-slate-300">
+              <span><span class="block text-[11px] font-bold text-navy-900">Teknisi</span><span class="mt-0.5 block text-[9.5px] leading-relaxed text-slate-400">Menerima, mengunci, dan memperbaiki tiket.</span></span>
+            </label>
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-navy-200">
+              <input type="checkbox" name="roles" value="kepala_lab" class="mt-0.5 h-3.5 w-3.5 rounded border-slate-300">
+              <span><span class="block text-[11px] font-bold text-navy-900">Kepala Lab</span><span class="mt-0.5 block text-[9.5px] leading-relaxed text-slate-400">Memantau operasional dan mengelola aset lab.</span></span>
+            </label>
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-navy-200">
+              <input type="checkbox" name="roles" value="super_admin" class="mt-0.5 h-3.5 w-3.5 rounded border-slate-300">
+              <span><span class="block text-[11px] font-bold text-navy-900">Super Admin</span><span class="mt-0.5 block text-[9.5px] leading-relaxed text-slate-400">Administrasi pengguna, role, dan SLA.</span></span>
+            </label>
+          </div>
+        </fieldset>
+        <label class="block">
+          <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Status akun</span>
+          <select id="user-status" name="status" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none">
+            <option value="active">Aktif</option>
+            <option value="pending">Menunggu persetujuan</option>
+            <option value="inactive">Nonaktif</option>
+          </select>
+        </label>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[10px] leading-relaxed text-slate-500">
+          Akun aktif wajib memiliki minimal satu role. Perubahan role dan status langsung berlaku pada prototipe ini.
+        </div>
+        <div class="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <button type="button" data-modal-close class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50">Batal</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2 text-[11px] font-bold text-white transition hover:bg-navy-700"><span data-icon="check" class="text-[12px]"></span> Simpan perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-users.js" defer></script>
+</body>
+</html>

@@ -3,18 +3,18 @@
 Centang `[x]` setiap sub-task yang selesai. Kerjakan fase sesuai urutan dan hanya fase yang diminta pada prompt.
 
 ## Phase 1: Static Prototype (HTML/CSS di folder `prototype/`)
-- [ ] Buat layout dasar (navigasi, footer, palet warna sesuai PRD)
-- [ ] Halaman Login dan Registrasi (termasuk pesan "menunggu persetujuan Super Admin")
-- [ ] Dasbor Asisten Lab (tiket milik sendiri, tombol lapor kerusakan)
-- [ ] Dasbor Teknisi (antrean tiket, kartu jumlah per status, penanda SLA)
-- [ ] Dasbor Kepala Lab (ringkasan tiket dan PC bermasalah)
-- [ ] Formulir Laporan Baru dengan dropdown lab dan PC bertingkat
-- [ ] Daftar Tiket dengan filter status dan prioritas
-- [ ] Detail Tiket (komentar, riwayat, form perbaikan, tombol terima, tombol konfirmasi)
-- [ ] Halaman Master Lab dan PC
-- [ ] Halaman Manajemen User dan penetapan role (Super Admin)
-- [ ] Halaman Pengaturan SLA
-- [ ] Navigasi antar halaman dapat diuji klik di browser dengan data dummy realistis
+- [x] Buat layout dasar (navigasi, footer, palet warna sesuai PRD)
+- [x] Halaman Login dan Registrasi (termasuk pesan "menunggu persetujuan Super Admin")
+- [x] Dasbor Asisten Lab (tiket milik sendiri, tombol lapor kerusakan)
+- [x] Dasbor Teknisi (antrean tiket, kartu jumlah per status, penanda SLA)
+- [x] Dasbor Kepala Lab (ringkasan tiket dan PC bermasalah)
+- [x] Formulir Laporan Baru dengan dropdown lab dan PC bertingkat
+- [x] Daftar Tiket dengan filter status dan prioritas
+- [x] Detail Tiket (komentar, riwayat, form perbaikan, tombol terima, tombol konfirmasi)
+- [x] Halaman Master Lab dan PC
+- [x] Halaman Manajemen User dan penetapan role (Super Admin)
+- [x] Halaman Pengaturan SLA
+- [x] Navigasi antar halaman dapat diuji klik di browser dengan data dummy realistis
 
 ## Phase 2: Frontend Implementation (Laravel + Livewire + Tailwind, mock data)
 - [ ] Inisialisasi proyek Laravel, Livewire, dan Tailwind sesuai AGENTS.md

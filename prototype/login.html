@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — LabCare</title>
+  <meta name="description" content="Masuk ke Sistem Pemeliharaan Perangkat Keras Lab Komputer.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="login" data-role="asisten">
+  <div class="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
+    <section class="relative hidden overflow-hidden bg-navy-900 p-10 text-white blueprint lg:flex lg:flex-col">
+      <div class="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10"></div>
+      <div class="absolute -bottom-28 -left-16 h-80 w-80 rounded-full border border-white/10"></div>
+
+      <a href="index.html" class="relative flex items-center gap-3">
+        <span class="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-[21px] text-emerald-300 ring-1 ring-inset ring-white/15" data-icon="monitor"></span>
+        <span>
+          <span class="block text-[18px] font-extrabold leading-tight tracking-tight">LabCare</span>
+          <span class="block text-[9px] font-bold uppercase tracking-[0.2em] text-white/45">Pemeliharaan Lab</span>
+        </span>
+      </a>
+
+      <div class="relative my-auto max-w-lg py-12">
+        <p class="text-[9.5px] font-bold uppercase tracking-[0.2em] text-emerald-300">Sistem Pemeliharaan Perangkat Keras</p>
+        <h1 class="mt-4 text-[2.15rem] font-extrabold leading-[1.15] tracking-tight">Setiap kerusakan punya jejak.<br><span class="text-white/45">Setiap perbaikan punya bukti.</span></h1>
+        <p class="mt-4 max-w-md text-[12.5px] leading-relaxed text-white/55">Laporan praktikum tidak lagi tenggelam di pesan pribadi. Pantau antrean, kunci pengerjaan, dan simpan riwayat per unit dalam satu alur.</p>
+
+        <div class="mt-8 space-y-4">
+          <div class="flex items-start gap-3">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-[15px] text-emerald-300 ring-1 ring-inset ring-white/10" data-icon="ticket"></span>
+            <div><p class="text-[11.5px] font-bold text-white/90">Satu tiket aktif per PC</p><p class="mt-0.5 text-[10.5px] leading-relaxed text-white/40">Laporan ganda dicegah, riwayat tetap rapi per unit.</p></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-[15px] text-emerald-300 ring-1 ring-inset ring-white/10" data-icon="lock"></span>
+            <div><p class="text-[11.5px] font-bold text-white/90">Locking dan SLA terukur</p><p class="mt-0.5 text-[10.5px] leading-relaxed text-white/40">Teknisi mengunci tiket; SLA berhenti saat menunggu suku cadang.</p></div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-[15px] text-emerald-300 ring-1 ring-inset ring-white/10" data-icon="history"></span>
+            <div><p class="text-[11.5px] font-bold text-white/90">Riwayat tidak dapat diubah</p><p class="mt-0.5 text-[10.5px] leading-relaxed text-white/40">Semua perubahan status dan lock tercatat permanen.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative flex items-center justify-between border-t border-white/10 pt-5 text-[9.5px] text-white/35">
+        <span>Prototipe Fase 1 · Data dummy</span>
+        <span class="font-mono tracking-wider">LAB / 2026</span>
+      </div>
+    </section>
+
+    <section class="flex flex-col px-5 py-8 sm:px-8 lg:px-12">
+      <div class="flex items-center justify-between lg:hidden">
+        <a href="index.html" class="flex items-center gap-2.5">
+          <span class="grid h-9 w-9 place-items-center rounded-xl bg-navy-600 text-[18px] text-white" data-icon="monitor"></span>
+          <span class="text-[15px] font-extrabold tracking-tight text-navy-900">LabCare</span>
+        </a>
+        <a href="index.html" class="text-[10.5px] font-bold text-slate-500 hover:text-navy-700">Indeks prototipe</a>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Prototipe aktif</span>
+        </div>
+        <h2 class="mt-4 text-[26px] font-extrabold tracking-tight text-navy-900">Masuk ke ruang kerja</h2>
+        <p class="mt-1.5 text-[12px] leading-relaxed text-slate-500">Gunakan akun lab atau pilih salah satu peran demo di bawah.</p>
+
+        <div class="mt-6">
+          <p class="text-[9.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Masuk cepat sebagai</p>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <a href="dashboard-asisten.html" class="group flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 transition hover:border-navy-200 hover:bg-navy-50/40">
+              <span class="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-[14px] font-bold text-blue-700">RP</span>
+              <span class="min-w-0"><span class="block truncate text-[10.5px] font-bold text-navy-900">Asisten Lab</span><span class="block truncate text-[9px] text-slate-400">Rani Puspitasari</span></span>
+            </a>
+            <a href="dashboard-teknisi.html" class="group flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 transition hover:border-navy-200 hover:bg-navy-50/40">
+              <span class="grid h-8 w-8 place-items-center rounded-lg bg-orange-50 text-[14px] font-bold text-[#C2410C]">BS</span>
+              <span class="min-w-0"><span class="block truncate text-[10.5px] font-bold text-navy-900">Teknisi</span><span class="block truncate text-[9px] text-slate-400">Budi Santoso</span></span>
+            </a>
+            <a href="dashboard-kepala-lab.html" class="group flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 transition hover:border-navy-200 hover:bg-navy-50/40">
+              <span class="grid h-8 w-8 place-items-center rounded-lg bg-navy-50 text-[14px] font-bold text-navy-700">AF</span>
+              <span class="min-w-0"><span class="block truncate text-[10.5px] font-bold text-navy-900">Kepala Lab</span><span class="block truncate text-[9px] text-slate-400">Dr. Ahmad Fauzi</span></span>
+            </a>
+            <a href="dashboard-super-admin.html" class="group flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 transition hover:border-navy-200 hover:bg-navy-50/40">
+              <span class="grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-[14px] font-bold text-slate-600">SN</span>
+              <span class="min-w-0"><span class="block truncate text-[10.5px] font-bold text-navy-900">Super Admin</span><span class="block truncate text-[9px] text-slate-400">Siti Nurhaliza</span></span>
+            </a>
+          </div>
+        </div>
+
+        <div class="my-6 flex items-center gap-3">
+          <span class="h-px flex-1 bg-slate-200"></span>
+          <span class="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">atau gunakan formulir</span>
+          <span class="h-px flex-1 bg-slate-200"></span>
+        </div>
+
+        <div id="login-error" class="mb-4 hidden rounded-lg border border-red-200 bg-red-50 p-3 text-[11px] font-medium text-red-700" role="alert"></div>
+
+        <form id="login-form" class="space-y-4" novalidate>
+          <label class="block">
+            <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Email atau username</span>
+            <input id="login-email" name="email" type="text" autocomplete="username" class="h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-[12px] text-slate-700 shadow-sm transition placeholder:text-slate-300 focus:border-navy-300 focus:outline-none" placeholder="nama@lab.ac.id">
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Kata sandi</span>
+            <span class="relative block">
+              <input id="login-password" name="password" type="password" autocomplete="current-password" class="h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 pr-11 text-[12px] text-slate-700 shadow-sm transition placeholder:text-slate-300 focus:border-navy-300 focus:outline-none" placeholder="••••••••">
+              <button id="toggle-password" type="button" class="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-[15px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Tampilkan kata sandi" data-icon="eye"></button>
+            </span>
+          </label>
+          <div class="flex items-center justify-between">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-[10.5px] font-medium text-slate-500">
+              <input type="checkbox" name="remember" class="h-3.5 w-3.5 rounded border-slate-300">
+              Ingat saya
+            </label>
+            <a id="forgot-password" href="#" class="text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Lupa kata sandi?</a>
+          </div>
+          <button type="submit" class="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-navy-600 text-[12px] font-bold text-white shadow-sm transition hover:bg-navy-700">
+            Masuk <span data-icon="arrow-right" class="text-[13px]"></span>
+          </button>
+        </form>
+
+        <p class="mt-5 text-center text-[11px] text-slate-500">Belum punya akun? <a href="register.html" class="font-bold text-navy-600 hover:text-navy-800">Daftar sekarang</a></p>
+
+        <div class="mt-6 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+          <span class="mt-0.5 text-[15px] text-amber-600" data-icon="info"></span>
+          <p class="text-[10px] leading-relaxed text-amber-900/75">Akun hasil registrasi mandiri berstatus <b>menunggu persetujuan Super Admin</b>. Akses fitur baru terbuka setelah role ditetapkan.</p>
+        </div>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-md items-center justify-between border-t border-slate-200 pt-4 text-[9.5px] text-slate-400">
+        <span>© 2026 LabCare · Prototipe</span>
+        <a href="index.html" class="font-semibold hover:text-navy-700">Indeks layar</a>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-auth.js" defer></script>
+</body>
+</html>

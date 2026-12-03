@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dasbor Teknisi — LabCare</title>
+  <meta name="description" content="Dasbor Teknisi: antrean tiket, lock, dan penanda SLA.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="dashboard-teknisi" data-role="teknisi" data-title="Dasbor Teknisi" data-subtitle="Antrean dan pengerjaan">
+  <div class="min-h-screen lg:pl-64">
+    <aside id="sidebar"></aside>
+    <div class="flex min-h-screen flex-col">
+      <header id="topbar"></header>
+
+      <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-[1400px] space-y-5">
+          <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Kamis, 3 Desember 2026</span>
+                <span>·</span>
+                <span>Shift 08.00–16.00 WIB</span>
+              </div>
+              <h2 class="mt-1.5 text-[21px] font-extrabold tracking-tight text-navy-900">Selamat siang, Budi Santoso</h2>
+              <p class="mt-1 text-[11.5px] text-slate-500">4 tiket menunggu diterima, 3 tiket terkunci atas nama Anda, dan 2 tiket melewati SLA.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="daftar-tiket.html?scope=queue&as=teknisi" class="inline-flex items-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700"><span data-icon="ticket" class="text-[13px]"></span> Buka antrean</a>
+              <a href="daftar-tiket.html?as=teknisi" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[11.5px] font-bold text-slate-600 transition hover:bg-slate-50">Semua tiket</a>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-2 gap-3 xl:grid-cols-5">
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div class="flex items-center justify-between"><span class="grid h-8 w-8 place-items-center rounded-lg bg-navy-50 text-[16px] text-navy-600" data-icon="ticket"></span><span class="h-1.5 w-1.5 rounded-full bg-navy-600"></span></div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="open">4</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-500">Terbuka</p>
+              <p class="mt-0.5 text-[9.5px] text-slate-400">Belum diterima</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div class="flex items-center justify-between"><span class="grid h-8 w-8 place-items-center rounded-lg bg-orange-50 text-[16px] text-[#EA580C]" data-icon="wrench"></span><span class="h-1.5 w-1.5 rounded-full bg-[#EA580C]"></span></div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="in_progress">4</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-500">Dikerjakan</p>
+              <p class="mt-0.5 text-[9.5px] text-slate-400">Sedang ditangani</p>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div class="flex items-center justify-between"><span class="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-[16px] text-amber-600" data-icon="clock"></span><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span></div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="waiting">2</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-500">Menunggu suku cadang</p>
+              <p class="mt-0.5 text-[9.5px] text-slate-400">SLA dijeda</p>
+            </article>
+            <article class="rounded-2xl border border-red-200 bg-red-50/60 p-4 shadow-card">
+              <div class="flex items-center justify-between"><span class="grid h-8 w-8 place-items-center rounded-lg bg-white text-[16px] text-[#DC2626] ring-1 ring-red-200" data-icon="alert-triangle"></span><span class="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold text-[#B91C1C] ring-1 ring-red-200">Perhatian</span></div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-[#991B1B]" data-count="overdue">2</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-[#991B1B]">SLA terlewati</p>
+              <p class="mt-0.5 text-[9.5px] text-red-700/60">Perlu eskalasi</p>
+            </article>
+            <article class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-card">
+              <div class="flex items-center justify-between"><span class="grid h-8 w-8 place-items-center rounded-lg bg-white text-[16px] text-emerald-600 ring-1 ring-emerald-200" data-icon="check-circle"></span><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span></div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="resolved">3</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-600">Menunggu konfirmasi</p>
+              <p class="mt-0.5 text-[9.5px] text-emerald-700/70">Sudah diperbaiki</p>
+            </article>
+          </section>
+
+          <div class="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">
+            <section class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+              <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+                <div>
+                  <h2 class="flex items-center gap-2 text-[13px] font-bold text-navy-900"><span data-icon="ticket" class="text-[14px] text-slate-400"></span> Antrean tiket aktif</h2>
+                  <p class="mt-0.5 text-[10px] text-slate-400">Diurutkan berdasarkan prioritas lalu waktu laporan.</p>
+                </div>
+                <a href="daftar-tiket.html?scope=queue&as=teknisi" class="shrink-0 text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Lihat semua →</a>
+              </div>
+              <div id="queue-list"></div>
+            </section>
+
+            <aside class="space-y-4">
+              <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                  <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span data-icon="lock" class="text-[13px] text-[#EA580C]"></span> Tiket yang saya kunci</h2>
+                  <span class="rounded-full bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold text-[#C2410C]">3</span>
+                </div>
+                <div id="locked-list"></div>
+              </section>
+
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span data-icon="alert-triangle" class="text-[13px] text-[#DC2626]"></span> SLA terlewati</h2>
+                  <a href="daftar-tiket.html?priority=kritis&as=teknisi" class="text-[9.5px] font-bold text-navy-600 hover:text-navy-800">Filter →</a>
+                </div>
+                <div id="sla-alerts" class="mt-3 space-y-2"></div>
+              </section>
+
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span data-icon="building" class="text-[13px] text-slate-400"></span> Beban tiket per lab</h2>
+                <div id="lab-load" class="mt-3 space-y-3"></div>
+              </section>
+
+              <div class="rounded-xl border border-dashed border-orange-200 bg-orange-50/50 p-3.5">
+                <div class="flex items-start gap-2.5">
+                  <span class="mt-0.5 text-[15px] text-[#EA580C]" data-icon="lock"></span>
+                  <p class="text-[10px] leading-relaxed text-orange-900/70"><b>Locking:</b> tiket yang Anda terima terkunci untuk Anda. Lepas lock sebelum mengoper tiket ke teknisi lain. Kepala Lab dapat memaksa lepas lock.</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
+
+      <footer id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-dashboards.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Lab & PC — LabCare</title>
+  <meta name="description" content="Master data ruang lab dan unit PC beserta kondisi aset.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="master-lab-pc" data-role="kepala_lab" data-title="Master Lab & PC" data-subtitle="Data aset laboratorium">
+  <div class="min-h-screen lg:pl-64">
+    <aside id="sidebar"></aside>
+    <div class="flex min-h-screen flex-col">
+      <header id="topbar"></header>
+
+      <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-[1400px] space-y-4">
+          <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-[21px] font-extrabold tracking-tight text-navy-900">Master lab & PC</h2>
+              <p class="mt-1 text-[11.5px] text-slate-500">Kelola ruang lab, unit PC, dan kondisi aset. Kondisi rusak permanen hanya dapat diset Kepala Lab atau Super Admin.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-modal-target="lab-modal" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[11.5px] font-bold text-slate-600 shadow-sm transition hover:bg-slate-50"><span data-icon="building" class="text-[13px]"></span> Tambah lab</button>
+              <button type="button" data-modal-target="pc-modal" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700"><span data-icon="plus" class="text-[13px]"></span> Tambah PC</button>
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-2 shadow-card sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex gap-1" role="tablist" aria-label="Tab master data">
+              <button id="tab-labs" type="button" role="tab" aria-selected="true" class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[11.5px] font-bold text-navy-900 shadow-sm ring-1 ring-slate-200 transition">
+                <span data-icon="building" class="text-[14px] text-slate-400"></span> Ruang lab
+                <span id="tab-labs-count" class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500">4</span>
+              </button>
+              <button id="tab-pcs" type="button" role="tab" aria-selected="false" class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[11.5px] font-bold text-slate-500 transition hover:text-navy-700">
+                <span data-icon="monitor" class="text-[14px]"></span> Unit PC
+                <span id="tab-pcs-count" class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500">30</span>
+              </button>
+            </div>
+            <p id="lab-count" class="px-2 text-[10px] font-semibold text-slate-400">4 ruang lab</p>
+          </section>
+
+          <section id="panel-labs">
+            <div id="lab-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+          </section>
+
+          <section id="panel-pcs" class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div class="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h3 class="text-[12.5px] font-bold text-navy-900">Unit PC</h3>
+                <p class="mt-0.5 text-[10px] text-slate-400">Filter berdasarkan lab dan kondisi aset.</p>
+              </div>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <div class="relative">
+                  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-slate-400" data-icon="search"></span>
+                  <input id="pc-search" type="search" placeholder="Cari kode atau spesifikasi…" aria-label="Cari unit PC" class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[11.5px] text-ink shadow-sm placeholder:text-slate-400 focus:border-navy-300 focus:outline-none sm:w-56">
+                </div>
+                <select id="pc-lab-filter" aria-label="Filter lab" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none"></select>
+                <select id="pc-condition-filter" aria-label="Filter kondisi" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none">
+                  <option value="all">Semua kondisi</option>
+                  <option value="normal">Normal</option>
+                  <option value="rusak_permanen">Rusak permanen</option>
+                </select>
+              </div>
+            </div>
+            <div id="pc-count" class="border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-[10px] font-semibold text-slate-400">30 unit ditampilkan</div>
+            <div id="pc-table"></div>
+          </section>
+
+          <div class="flex flex-col gap-3 rounded-xl border border-dashed border-red-200 bg-red-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-2.5">
+              <span class="mt-0.5 text-[15px] text-[#DC2626]" data-icon="lock"></span>
+              <p class="text-[10px] leading-relaxed text-red-900/70"><b>Rusak permanen</b> menonaktifkan pelaporan untuk unit tersebut sampai kondisinya dikembalikan menjadi normal oleh Kepala Lab atau Super Admin.</p>
+            </div>
+            <a href="daftar-tiket.html?as=kepala_lab" class="shrink-0 text-[10px] font-bold text-[#B91C1C] hover:underline">Lihat tiket terkait →</a>
+          </div>
+        </div>
+      </main>
+
+      <footer id="footer"></footer>
+    </div>
+  </div>
+
+  <div id="pc-modal" data-modal class="fixed inset-0 z-[60] hidden items-center justify-center bg-navy-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pc-modal-title" aria-hidden="true">
+    <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div>
+          <h2 id="pc-modal-title" class="text-[14px] font-extrabold text-navy-900">Tambah unit PC</h2>
+          <p class="mt-0.5 text-[10.5px] text-slate-400">Kode PC harus unik dan mengikuti format PC-01.</p>
+        </div>
+        <button type="button" data-modal-close class="grid h-8 w-8 place-items-center rounded-lg text-[16px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup"><span data-icon="x"></span></button>
+      </div>
+      <form id="pc-form" class="space-y-4 p-5">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block">
+            <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Kode PC <span class="text-[#DC2626]">*</span></span>
+            <input id="pc-code" name="code" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-[12px] font-bold text-navy-900 focus:border-navy-300 focus:outline-none" placeholder="PC-31">
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Ruang lab <span class="text-[#DC2626]">*</span></span>
+            <select id="pc-lab" name="lab" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none"></select>
+          </label>
+        </div>
+        <label class="block">
+          <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Spesifikasi <span class="text-[#DC2626]">*</span></span>
+          <input id="pc-spec" name="spec" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none" placeholder="Intel Core i5 · RAM 16 GB · SSD 512 GB">
+        </label>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block">
+            <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Kondisi aset</span>
+            <select id="pc-condition" name="condition" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400">
+              <option value="normal">Normal</option>
+              <option value="rusak_permanen">Rusak permanen</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Status operasional</span>
+            <select id="pc-status" name="status" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none">
+              <option value="normal">Normal</option>
+              <option value="rusak">Bermasalah</option>
+            </select>
+          </label>
+        </div>
+        <div id="pc-permanent-hint" class="hidden rounded-lg border border-amber-200 bg-amber-50 p-3 text-[10.5px] leading-relaxed text-amber-900/80">
+          Hanya Kepala Lab dan Super Admin yang dapat menetapkan kondisi rusak permanen.
+        </div>
+        <div class="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <button type="button" data-modal-close class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50">Batal</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2 text-[11px] font-bold text-white transition hover:bg-navy-700"><span data-icon="check" class="text-[12px]"></span> Simpan unit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="lab-modal" data-modal class="fixed inset-0 z-[60] hidden items-center justify-center bg-navy-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="lab-modal-title" aria-hidden="true">
+    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <h2 id="lab-modal-title" class="text-[14px] font-extrabold text-navy-900">Tambah ruang lab</h2>
+        <button type="button" data-modal-close class="grid h-8 w-8 place-items-center rounded-lg text-[16px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup"><span data-icon="x"></span></button>
+      </div>
+      <form id="lab-form" class="space-y-4 p-5">
+        <label class="block">
+          <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Nama lab <span class="text-[#DC2626]">*</span></span>
+          <input id="lab-name" name="name" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none" placeholder="Lab Komputer 5">
+        </label>
+        <label class="block">
+          <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Lokasi <span class="text-[#DC2626]">*</span></span>
+          <input id="lab-location" name="location" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none" placeholder="Gedung C · Lantai 2">
+        </label>
+        <label class="block">
+          <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Kapasitas <span class="text-[#DC2626]">*</span></span>
+          <input id="lab-capacity" name="capacity" type="number" min="1" max="100" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none" placeholder="30">
+        </label>
+        <div class="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <button type="button" data-modal-close class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50">Batal</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2 text-[11px] font-bold text-white transition hover:bg-navy-700"><span data-icon="check" class="text-[12px]"></span> Simpan lab</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-master.js" defer></script>
+</body>
+</html>

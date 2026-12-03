@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan SLA — LabCare</title>
+  <meta name="description" content="Pengaturan target SLA per prioritas, jam kerja, dan hari libur.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="pengaturan-sla" data-role="kepala_lab" data-title="Pengaturan SLA" data-subtitle="Target & jam kerja">
+  <div class="min-h-screen lg:pl-64">
+    <aside id="sidebar"></aside>
+    <div class="flex min-h-screen flex-col">
+      <header id="topbar"></header>
+
+      <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-[1200px] space-y-4">
+          <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-[21px] font-extrabold tracking-tight text-navy-900">Pengaturan SLA</h2>
+              <p class="mt-1 text-[11.5px] text-slate-500">Atur target penyelesaian per prioritas. SLA berhenti saat tiket menunggu suku cadang.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="daftar-tiket.html?as=kepala_lab" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[11.5px] font-bold text-slate-600 shadow-sm transition hover:bg-slate-50"><span data-icon="ticket" class="text-[13px]"></span> Tiket terkait</a>
+            </div>
+          </section>
+
+          <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
+            <form id="sla-form" class="space-y-4" novalidate>
+              <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+                <div class="flex flex-col gap-2 border-b border-slate-100 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 class="flex items-center gap-2 text-[12.5px] font-bold text-navy-900"><span data-icon="timer" class="text-[14px] text-slate-400"></span> Target per prioritas</h3>
+                    <p class="mt-0.5 text-[10px] text-slate-400">Dihitung dalam hari kerja Senin–Jumat.</p>
+                  </div>
+                  <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-navy-50 px-2 py-0.5 text-[9.5px] font-bold text-navy-700 ring-1 ring-inset ring-navy-200"><span data-icon="calendar" class="text-[11px]"></span> Hari kerja</span>
+                </div>
+                <div class="grid gap-4 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 md:grid-cols-[minmax(0,1fr)_7.5rem_8rem_minmax(0,1fr)]">
+                  <span>Prioritas</span><span>Target</span><span>Peringatan</span><span>Contoh target</span>
+                </div>
+                <div id="sla-rows"></div>
+              </section>
+
+              <section class="rounded-2xl border border-slate-200 bg-white shadow-card">
+                <div class="border-b border-slate-100 px-5 py-3.5">
+                  <h3 class="flex items-center gap-2 text-[12.5px] font-bold text-navy-900"><span data-icon="clock" class="text-[14px] text-slate-400"></span> Jam kerja & perhitungan</h3>
+                  <p class="mt-0.5 text-[10px] text-slate-400">SLA hanya berjalan pada jam kerja yang ditentukan.</p>
+                </div>
+                <div class="grid gap-4 p-5 sm:grid-cols-2">
+                  <label class="block">
+                    <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Jam mulai</span>
+                    <input id="work-start" name="work_start" type="time" value="08:00" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none">
+                  </label>
+                  <label class="block">
+                    <span class="mb-1.5 block text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Jam selesai</span>
+                    <input id="work-end" name="work_end" type="time" value="16:00" class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[12px] text-slate-700 focus:border-navy-300 focus:outline-none">
+                  </label>
+                  <div class="sm:col-span-2">
+                    <p class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[10px] leading-relaxed text-slate-500">Tiket yang masuk di luar jam kerja mulai dihitung pada jam kerja berikutnya. Waktu tunggu suku cadang tidak dihitung sebagai waktu SLA.</p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="rounded-2xl border border-slate-200 bg-white shadow-card">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+                  <div>
+                    <h3 class="flex items-center gap-2 text-[12.5px] font-bold text-navy-900"><span data-icon="calendar" class="text-[14px] text-slate-400"></span> Hari libur</h3>
+                    <p class="mt-0.5 text-[10px] text-slate-400">Tanggal yang dikecualikan dari perhitungan SLA.</p>
+                  </div>
+                  <button id="add-holiday" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:bg-slate-50"><span data-icon="plus" class="text-[11px]"></span> Tambah</button>
+                </div>
+                <div class="divide-y divide-slate-100">
+                  <div class="flex items-center justify-between px-5 py-2.5 text-[10.5px]"><span class="font-semibold text-slate-700">Hari Kemerdekaan</span><span class="text-slate-400">17 Agustus 2026</span></div>
+                  <div class="flex items-center justify-between px-5 py-2.5 text-[10.5px]"><span class="font-semibold text-slate-700">Cuti bersama akhir tahun</span><span class="text-slate-400">24–31 Desember 2026</span></div>
+                </div>
+              </section>
+
+              <div class="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-[10px] leading-relaxed text-slate-400">Perubahan hanya tersimpan di memori browser pada prototipe ini.</p>
+                <div class="flex gap-2">
+                  <button id="sla-reset" type="button" class="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50">Kembalikan</button>
+                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700"><span data-icon="check" class="text-[12px]"></span> Simpan pengaturan</button>
+                </div>
+              </div>
+            </form>
+
+            <aside class="space-y-4">
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span data-icon="info" class="text-[13px] text-slate-400"></span> Cara kerja SLA</h2>
+                <ol class="mt-3 space-y-2.5">
+                  <li class="flex gap-2.5"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-navy-50 font-mono text-[9px] font-bold text-navy-600">1</span><p class="text-[10.5px] leading-relaxed text-slate-500">Target diambil dari tabel <span class="code-chip rounded bg-slate-100 px-1 py-0.5 text-[9.5px] text-slate-600">sla_policy</span> sesuai prioritas tiket.</p></li>
+                  <li class="flex gap-2.5"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-navy-50 font-mono text-[9px] font-bold text-navy-600">2</span><p class="text-[10.5px] leading-relaxed text-slate-500">Waktu berjalan pada hari dan jam kerja. Peringatan muncul saat persentase mendekati batas.</p></li>
+                  <li class="flex gap-2.5"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-navy-50 font-mono text-[9px] font-bold text-navy-600">3</span><p class="text-[10.5px] leading-relaxed text-slate-500">SLA berhenti saat status <b class="text-slate-700">Menunggu Suku Cadang</b> dan berlanjut ketika perbaikan dilanjutkan.</p></li>
+                </ol>
+              </section>
+
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span data-icon="alert-triangle" class="text-[13px] text-[#EA580C]"></span> Status SLA</h2>
+                <div class="mt-3 space-y-2">
+                  <div class="flex items-center justify-between text-[10.5px]"><span class="font-semibold text-slate-600">Aman</span><span class="rounded-md bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">Masih ada waktu</span></div>
+                  <div class="flex items-center justify-between text-[10.5px]"><span class="font-semibold text-slate-600">Berisiko</span><span class="rounded-md bg-orange-50 px-2 py-0.5 font-bold text-[#C2410C] ring-1 ring-inset ring-orange-200">Mendekati batas</span></div>
+                  <div class="flex items-center justify-between text-[10.5px]"><span class="font-semibold text-slate-600">Terlewati</span><span class="rounded-md bg-red-50 px-2 py-0.5 font-bold text-[#B91C1C] ring-1 ring-inset ring-red-200">Perlu eskalasi</span></div>
+                  <div class="flex items-center justify-between text-[10.5px]"><span class="font-semibold text-slate-600">Dijeda</span><span class="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-500 ring-1 ring-inset ring-slate-200">Menunggu suku cadang</span></div>
+                </div>
+              </section>
+
+              <div class="rounded-xl border border-dashed border-navy-200 bg-navy-50/60 p-3.5">
+                <div class="flex items-start gap-2.5">
+                  <span class="mt-0.5 text-[15px] text-navy-600" data-icon="shield"></span>
+                  <p class="text-[10px] leading-relaxed text-navy-900/75"><b>Hanya Kepala Lab dan Super Admin</b> yang dapat mengubah kebijakan SLA. Perubahan berlaku untuk tiket baru dan tiket aktif.</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
+
+      <footer id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-sla.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Tiket — LabCare</title>
+  <meta name="description" content="Daftar tiket pemeliharaan dengan filter status, prioritas, lab, dan pencarian.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="daftar-tiket" data-role="kepala_lab" data-title="Daftar Tiket" data-subtitle="Semua tiket pemeliharaan">
+  <div class="min-h-screen lg:pl-64">
+    <aside id="sidebar"></aside>
+    <div class="flex min-h-screen flex-col">
+      <header id="topbar"></header>
+
+      <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-[1400px] space-y-4">
+          <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-[21px] font-extrabold tracking-tight text-navy-900">Daftar tiket</h2>
+              <p class="mt-1 text-[11.5px] text-slate-500">Pantau seluruh laporan kerusakan, antrean teknisi, dan riwayat perbaikan.</p>
+            </div>
+            <a href="laporan-baru.html" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700"><span data-icon="plus" class="text-[13px]"></span> Laporan baru</a>
+          </section>
+
+          <div id="scope-banner" class="hidden rounded-xl border border-dashed border-navy-200 bg-navy-50/60 p-3">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-start gap-2.5">
+                <span class="mt-0.5 text-[15px] text-navy-600" data-icon="filter"></span>
+                <p id="scope-banner-text" class="text-[10.5px] leading-relaxed text-navy-900/75"></p>
+              </div>
+              <button id="clear-scope" type="button" class="shrink-0 self-start rounded-md border border-navy-200 bg-white px-2.5 py-1 text-[10px] font-bold text-navy-700 transition hover:bg-navy-50 sm:self-auto">Tampilkan semua</button>
+            </div>
+          </div>
+
+          <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+              <div id="status-tabs" class="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 xl:pb-0" role="tablist" aria-label="Filter status tiket"></div>
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="relative">
+                  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-slate-400" data-icon="search"></span>
+                  <input id="filter-search" type="search" placeholder="Cari kode, PC, pelapor…" aria-label="Cari tiket" class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[11.5px] text-ink shadow-sm placeholder:text-slate-400 focus:border-navy-300 focus:outline-none sm:w-56">
+                </div>
+                <select id="filter-priority" aria-label="Filter prioritas" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none"></select>
+                <select id="filter-lab" aria-label="Filter lab" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none"></select>
+                <button id="reset-filters" type="button" class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-500 transition hover:bg-slate-50"><span data-icon="refresh" class="text-[13px]"></span> Reset</button>
+              </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-[10.5px] text-slate-400">
+              <span id="result-count">Menampilkan 18 dari 18 tiket</span>
+              <span class="hidden h-1 w-1 rounded-full bg-slate-300 sm:inline-block"></span>
+              <span class="hidden sm:inline">Klik baris untuk membuka detail tiket.</span>
+              <span class="ml-auto hidden items-center gap-1 sm:inline-flex"><span class="h-1.5 w-1.5 rounded-full bg-[#DC2626]"></span> Kritis <span class="mx-1 h-1 w-1 rounded-full bg-slate-300"></span><span class="h-1.5 w-1.5 rounded-full bg-[#EA580C]"></span> Tinggi</span>
+            </div>
+          </section>
+
+          <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div id="ticket-list" class="divide-y divide-slate-100"></div>
+          </section>
+
+          <div class="flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 bg-white/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-2.5">
+              <span class="mt-0.5 text-[15px] text-slate-400" data-icon="info"></span>
+              <p class="text-[10px] leading-relaxed text-slate-500">Satu PC hanya boleh memiliki satu tiket aktif. Status aktif: <b class="text-slate-700">Terbuka</b>, <b class="text-slate-700">Dikerjakan</b>, dan <b class="text-slate-700">Menunggu Suku Cadang</b>.</p>
+            </div>
+            <a href="index.html#panduan" class="shrink-0 text-[10px] font-bold text-navy-600 hover:underline">Baca panduan →</a>
+          </div>
+        </div>
+      </main>
+
+      <footer id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-list.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dasbor Asisten Lab — LabCare</title>
+  <meta name="description" content="Dasbor Asisten Lab: tiket milik sendiri dan laporan kerusakan baru.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/tailwind-config.js"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-page="dashboard-asisten" data-role="asisten" data-title="Dasbor Asisten Lab" data-subtitle="Ringkasan laporan Anda">
+  <div class="min-h-screen lg:pl-64">
+    <aside id="sidebar"></aside>
+    <div class="flex min-h-screen flex-col">
+      <header id="topbar"></header>
+
+      <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-[1400px] space-y-5">
+          <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Kamis, 3 Desember 2026</span>
+                <span>·</span>
+                <span>Lab Komputer 1</span>
+              </div>
+              <h2 class="mt-1.5 text-[21px] font-extrabold tracking-tight text-navy-900">Halo, Rani Puspitasari</h2>
+              <p class="mt-1 text-[11.5px] text-slate-500">Ada 3 tiket aktif dan 1 tiket yang menunggu konfirmasi Anda.</p>
+            </div>
+            <a href="laporan-baru.html" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700">
+              <span data-icon="plus" class="text-[13px]"></span> Lapor kerusakan
+            </a>
+          </section>
+
+          <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div class="flex items-center justify-between">
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-navy-50 text-[16px] text-navy-600" data-icon="ticket"></span>
+                <span class="rounded-full bg-navy-50 px-2 py-0.5 text-[9px] font-bold text-navy-600">Aktif</span>
+              </div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="mine_active">3</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-500">Tiket aktif saya</p>
+              <p class="mt-0.5 text-[9.5px] text-slate-400">Terbuka, dikerjakan, atau menunggu suku cadang</p>
+            </article>
+
+            <article class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-card">
+              <div class="flex items-center justify-between">
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-white text-[16px] text-emerald-600 ring-1 ring-emerald-200" data-icon="check-circle"></span>
+                <span class="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-200">Perlu tindakan</span>
+              </div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="mine_resolved">1</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-600">Menunggu konfirmasi</p>
+              <p class="mt-0.5 text-[9.5px] text-emerald-700/70">Konfirmasi agar tiket dapat ditutup</p>
+            </article>
+
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div class="flex items-center justify-between">
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-[16px] text-slate-500" data-icon="history"></span>
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-500">Nov–Des</span>
+              </div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900" data-count="mine_total">5</p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-500">Total laporan saya</p>
+              <p class="mt-0.5 text-[9.5px] text-slate-400">Termasuk tiket selesai dan dibatalkan</p>
+            </article>
+
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div class="flex items-center justify-between">
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-orange-50 text-[16px] text-[#EA580C]" data-icon="timer"></span>
+                <span class="rounded-full bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-[#C2410C]">SLA</span>
+              </div>
+              <p class="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-navy-900">4,2<span class="ml-1 text-[12px] font-bold text-slate-400">jam</span></p>
+              <p class="mt-1 text-[10.5px] font-semibold text-slate-500">Rata-rata respons teknisi</p>
+              <p class="mt-0.5 text-[9.5px] text-slate-400">Dihitung dari tiket selesai bulan ini</p>
+            </article>
+          </section>
+
+          <div class="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">
+            <section class="min-w-0">
+              <div class="mb-3 flex items-end justify-between gap-3">
+                <div>
+                  <h2 class="text-[14px] font-extrabold tracking-tight text-navy-900">Tiket aktif saya</h2>
+                  <p class="mt-0.5 text-[10.5px] text-slate-400">Tiket yang masih dalam antrean atau sedang dikerjakan.</p>
+                </div>
+                <a href="daftar-tiket.html?scope=mine&as=asisten" class="shrink-0 text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Lihat semua →</a>
+              </div>
+              <div id="my-active-tickets" class="stagger space-y-3"></div>
+            </section>
+
+            <aside class="space-y-4">
+              <section class="rounded-2xl border border-emerald-200 bg-white shadow-card">
+                <div class="flex items-center justify-between gap-2 border-b border-emerald-100 bg-emerald-50/60 px-4 py-3">
+                  <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-emerald-800"><span data-icon="check-circle" class="text-[14px]"></span> Perlu konfirmasi Anda</h2>
+                  <span class="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 ring-1 ring-emerald-200" data-count="mine_resolved">1</span>
+                </div>
+                <div id="confirm-list" class="p-3"></div>
+              </section>
+
+              <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span data-icon="info" class="text-[14px] text-slate-400"></span> Sebelum melapor</h2>
+                <ol class="mt-3 space-y-2.5">
+                  <li class="flex gap-2.5"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-navy-50 font-mono text-[9px] font-bold text-navy-600">1</span><p class="text-[10.5px] leading-relaxed text-slate-500">Cek label PC dan pastikan unit yang dipilih sudah benar.</p></li>
+                  <li class="flex gap-2.5"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-navy-50 font-mono text-[9px] font-bold text-navy-600">2</span><p class="text-[10.5px] leading-relaxed text-slate-500">Tuliskan gejala secara spesifik, bukan hanya “rusak”.</p></li>
+                  <li class="flex gap-2.5"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-navy-50 font-mono text-[9px] font-bold text-navy-600">3</span><p class="text-[10.5px] leading-relaxed text-slate-500">Jika PC sudah punya tiket aktif, tambahkan komentar pada tiket tersebut.</p></li>
+                </ol>
+                <a href="laporan-baru.html" class="mt-3 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2 text-[10.5px] font-bold text-slate-600 transition hover:border-navy-200 hover:text-navy-700"><span data-icon="plus" class="text-[12px]"></span> Buat laporan baru</a>
+              </section>
+
+              <div class="rounded-xl border border-dashed border-navy-200 bg-navy-50/60 p-3.5">
+                <div class="flex items-start gap-2.5">
+                  <span class="mt-0.5 text-[15px] text-navy-600" data-icon="shield"></span>
+                  <p class="text-[10px] leading-relaxed text-navy-800/75"><b>Aturan satu tiket aktif:</b> laporan baru pada PC yang sama akan ditolak sampai tiket sebelumnya Selesai atau Dibatalkan.</p>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+              <div>
+                <h2 class="text-[13px] font-bold text-navy-900">Riwayat laporan terbaru</h2>
+                <p class="mt-0.5 text-[10px] text-slate-400">5 tiket terakhir yang Anda laporkan.</p>
+              </div>
+              <a href="daftar-tiket.html?scope=mine&as=asisten" class="text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Lihat semua →</a>
+            </div>
+            <div id="my-history"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="assets/data.js" defer></script>
+  <script src="assets/shell.js" defer></script>
+  <script src="assets/app-common.js" defer></script>
+  <script src="assets/app-dashboards.js" defer></script>
+</body>
+</html>
