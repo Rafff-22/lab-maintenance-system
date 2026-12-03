@@ -1,0 +1,7 @@
+/app-lab/vendor/
+/app-lab/node_modules/
+/app-lab/.env
+/app-lab/public/build/
+/app-lab/storage/*.key
+.DS_Store
+Thumbs.db
