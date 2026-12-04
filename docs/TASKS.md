@@ -25,10 +25,10 @@ Centang `[x]` setiap sub-task yang selesai. Kerjakan fase sesuai urutan dan hany
 - [x] Tampilan responsif di layar kecil
 
 ## Phase 3: Backend & Database Implementation
-- [ ] Migrasi untuk seluruh tabel di PRD (`users`, `roles`, `role_user`, `labs`, `computers`, `tickets`, `ticket_comments`, `ticket_histories`, `repair_logs`, `sla_policies`)
-- [ ] Seeder: Super Admin awal, akun demo untuk setiap role, data lab dan PC, serta SLA default
-- [ ] Autentikasi dan status `pending` untuk registrasi mandiri (FR-01)
-- [ ] Penetapan role dan status user oleh Super Admin (FR-02)
+- [x] Migrasi untuk seluruh tabel di PRD (`users`, `roles`, `role_user`, `labs`, `computers`, `tickets`, `ticket_comments`, `ticket_histories`, `repair_logs`, `sla_policies`)
+- [x] Seeder: Super Admin awal, akun demo untuk setiap role, data lab dan PC, serta SLA default
+- [x] Autentikasi dan status `pending` untuk registrasi mandiri (FR-01)
+- [x] Penetapan role dan status user oleh Super Admin (FR-02)
 - [ ] CRUD master lab dan PC dengan kode PC unik (FR-03)
 - [ ] Pembuatan laporan dengan validasi deskripsi kosong (FR-04, FR-05)
 - [ ] Service aturan satu tiket aktif per PC dan blokir PC `rusak_permanen` (FR-06)

@@ -33,5 +33,7 @@ Route::get('/tickets/create', TicketCreate::class)->name('tickets.create');
 Route::get('/tickets/{code}', TicketShow::class)->name('tickets.show');
 
 Route::get('/master', MasterIndex::class)->name('master.index');
-Route::get('/users', UserIndex::class)->name('users.index');
+Route::get('/users', UserIndex::class)
+    ->middleware(['auth', 'active', 'role:super_admin'])
+    ->name('users.index');
 Route::get('/sla', SlaIndex::class)->name('sla.index');

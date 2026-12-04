@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Livewire\Auth\Register;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Volt\Volt;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -12,25 +15,64 @@ class RegistrationTest extends TestCase
 
     public function test_registration_screen_can_be_rendered(): void
     {
-        $response = $this->get('/register');
-
-        $response
+        $this->get('/register')
             ->assertOk()
-            ->assertSeeVolt('pages.auth.register');
+            ->assertSee('Buat akun lab');
     }
 
-    public function test_new_users_can_register(): void
+    public function test_registration_creates_a_pending_user_without_role(): void
     {
-        $component = Volt::test('pages.auth.register')
-            ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
-            ->set('password', 'password')
-            ->set('password_confirmation', 'password');
+        Livewire::test(Register::class)
+            ->set('name', 'Rani Baru')
+            ->set('username', 'rani.baru')
+            ->set('email', 'rani.baru@lab.ac.id')
+            ->set('password', 'password123')
+            ->set('password_confirmation', 'password123')
+            ->set('terms', true)
+            ->call('register')
+            ->assertHasNoErrors()
+            ->assertSet('submitted', true);
 
-        $component->call('register');
+        $user = User::query()->where('username', 'rani.baru')->firstOrFail();
 
-        $component->assertRedirect(route('dashboard', absolute: false));
+        $this->assertSame(User::STATUS_PENDING, $user->status);
+        $this->assertTrue(Hash::check('password123', $user->password));
+        $this->assertCount(0, $user->roles);
+        $this->assertGuest();
+    }
 
-        $this->assertAuthenticated();
+    public function test_username_and_email_must_be_unique(): void
+    {
+        User::factory()->create([
+            'username' => 'rani.baru',
+            'email' => 'rani.baru@lab.ac.id',
+        ]);
+
+        Livewire::test(Register::class)
+            ->set('name', 'Rani Baru')
+            ->set('username', 'rani.baru')
+            ->set('email', 'rani.baru@lab.ac.id')
+            ->set('password', 'password123')
+            ->set('password_confirmation', 'password123')
+            ->set('terms', true)
+            ->call('register')
+            ->assertHasErrors(['username' => 'unique', 'email' => 'unique']);
+
+        $this->assertSame(1, User::query()->count());
+    }
+
+    public function test_registration_requires_terms_and_matching_password(): void
+    {
+        Livewire::test(Register::class)
+            ->set('name', 'Rani Baru')
+            ->set('username', 'rani.baru')
+            ->set('email', 'rani.baru@lab.ac.id')
+            ->set('password', 'password123')
+            ->set('password_confirmation', 'password-lain')
+            ->set('terms', false)
+            ->call('register')
+            ->assertHasErrors(['password', 'terms']);
+
+        $this->assertDatabaseMissing('users', ['username' => 'rani.baru']);
     }
 }
