@@ -6,10 +6,30 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['ticket_id', 'user_id', 'from_status', 'to_status', 'note'])]
+#[Fillable(['ticket_id', 'user_id', 'from_status', 'to_status', 'note', 'created_at'])]
 class TicketHistory extends Model
 {
     public $timestamps = false;
+
+    /**
+     * Catat perubahan status atau lock. Riwayat tidak boleh diubah/dihapus.
+     */
+    public static function record(
+        Ticket $ticket,
+        ?User $user,
+        ?string $fromStatus,
+        ?string $toStatus,
+        ?string $note = null,
+    ): self {
+        return self::create([
+            'ticket_id' => $ticket->id,
+            'user_id' => $user?->id,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'note' => $note,
+            'created_at' => now(),
+        ]);
+    }
 
     /**
      * @return array<string, string>

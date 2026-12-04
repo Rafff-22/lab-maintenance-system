@@ -15,10 +15,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'description',
     'priority',
     'status',
+    'waiting_reason',
+    'waiting_estimated_parts',
     'locked_by',
     'locked_at',
     'reported_at',
     'reopened_at',
+    'sla_paused_at',
+    'sla_paused_seconds',
 ])]
 class Ticket extends Model
 {
@@ -51,6 +55,8 @@ class Ticket extends Model
             'locked_at' => 'datetime',
             'reported_at' => 'datetime',
             'reopened_at' => 'datetime',
+            'sla_paused_at' => 'datetime',
+            'sla_paused_seconds' => 'integer',
         ];
     }
 

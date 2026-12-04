@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'action_taken',
     'spare_parts',
     'resolution',
+    'resolution_note',
     'completed_at',
 ])]
 class RepairLog extends Model
