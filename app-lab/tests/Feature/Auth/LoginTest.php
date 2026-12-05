@@ -38,7 +38,7 @@ class LoginTest extends TestCase
             ->set('password', 'password')
             ->call('login')
             ->assertHasNoErrors()
-            ->assertRedirect(route('dashboard.role', ['role' => Role::TEKNISI]));
+            ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->last_login_at);
@@ -53,7 +53,7 @@ class LoginTest extends TestCase
             ->set('password', 'password')
             ->call('login')
             ->assertHasNoErrors()
-            ->assertRedirect(route('dashboard.role', ['role' => Role::ASISTEN]));
+            ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
     }

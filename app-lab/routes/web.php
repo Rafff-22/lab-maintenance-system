@@ -9,31 +9,57 @@ use App\Livewire\Tickets\Create as TicketCreate;
 use App\Livewire\Tickets\Index as TicketIndex;
 use App\Livewire\Tickets\Show as TicketShow;
 use App\Livewire\Users\Index as UserIndex;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Rute prototipe Fase 2 (tanpa database)
-|--------------------------------------------------------------------------
-| Seluruh data berasal dari App\Support\MockData. Peran demo dibawa melalui
-| query string `?as=` agar setiap halaman dapat dijelajahi tanpa login.
-*/
+Route::get('/', function () {
+    return Auth::check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+})->name('home');
 
-Route::redirect('/', '/dashboard/asisten');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', Login::class)->name('login');
+    Route::get('/register', Register::class)->name('register');
+});
 
-Route::get('/login', Login::class)->name('login');
-Route::get('/register', Register::class)->name('register');
+Route::post('/logout', function () {
+    Auth::guard('web')->logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
 
-Route::get('/dashboard/{role}', Dashboard::class)
-    ->whereIn('role', ['asisten', 'teknisi', 'kepala_lab', 'super_admin'])
-    ->name('dashboard.role');
+    return redirect()->route('login');
+})->middleware('auth')->name('logout');
 
-Route::get('/tickets', TicketIndex::class)->name('tickets.index');
-Route::get('/tickets/create', TicketCreate::class)->name('tickets.create');
-Route::get('/tickets/{code}', TicketShow::class)->name('tickets.show');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/dashboard', Dashboard::class)->name('dashboard');
 
-Route::get('/master', MasterIndex::class)->name('master.index');
-Route::get('/users', UserIndex::class)
-    ->middleware(['auth', 'active', 'role:super_admin'])
-    ->name('users.index');
-Route::get('/sla', SlaIndex::class)->name('sla.index');
+    Route::post('/notifications/read-all', function () {
+        auth()->user()->unreadNotifications->markAsRead();
+
+        return back();
+    })->name('notifications.read-all');
+
+    Route::get('/notifications/{notification}', function (string $notification) {
+        $record = auth()->user()->notifications()->findOrFail($notification);
+        $record->markAsRead();
+
+        return redirect($record->data['url'] ?? route('dashboard'));
+    })->name('notifications.open');
+
+    Route::get('/tickets', TicketIndex::class)->name('tickets.index');
+    Route::get('/tickets/create', TicketCreate::class)
+        ->middleware('role:asisten,kepala_lab,super_admin')
+        ->name('tickets.create');
+    Route::get('/tickets/{code}', TicketShow::class)->name('tickets.show');
+
+    Route::get('/master', MasterIndex::class)->name('master.index');
+
+    Route::get('/sla', SlaIndex::class)
+        ->middleware('role:kepala_lab,super_admin')
+        ->name('sla.index');
+
+    Route::get('/users', UserIndex::class)
+        ->middleware('role:super_admin')
+        ->name('users.index');
+});

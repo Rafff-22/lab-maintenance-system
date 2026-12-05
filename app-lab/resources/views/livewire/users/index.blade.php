@@ -1,5 +1,5 @@
 @php
-    use App\Support\MockData;
+    use App\Support\Ui;
     $statusMeta = [
         'active' => ['label' => 'Aktif', 'cls' => 'bg-emerald-50 text-emerald-700 ring-emerald-200', 'dot' => 'bg-emerald-500'],
         'pending' => ['label' => 'Menunggu', 'cls' => 'bg-amber-50 text-amber-700 ring-amber-200', 'dot' => 'bg-amber-500'],
@@ -101,7 +101,7 @@
                         <td class="px-4 py-3">
                             <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[9.5px] font-bold ring-1 ring-inset {{ $st['cls'] }}"><span class="h-1.5 w-1.5 rounded-full {{ $st['dot'] }}"></span>{{ $st['label'] }}</span>
                         </td>
-                        <td class="px-4 py-3 text-[10.5px] text-slate-500">{{ $user['last_login'] ? MockData::formatRelative($user['last_login']) : '—' }}</td>
+                        <td class="px-4 py-3 text-[10.5px] text-slate-500">{{ $user['last_login'] ? Ui::formatRelative($user['last_login']) : '—' }}</td>
                         <td class="px-4 py-3 text-right">
                             <button type="button" wire:click="openEditor('{{ $user['id'] }}')" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700"><x-ui.icon name="edit" /> Atur role</button>
                         </td>

@@ -1,7 +1,7 @@
 @props(['ticket', 'role' => 'asisten'])
 @php
-    use App\Support\MockData;
-    $meta = MockData::statusMeta()[$ticket['status']] ?? MockData::statusMeta()['open'];
+    use App\Support\Ui;
+    $meta = Ui::statusMeta()[$ticket['status']] ?? Ui::statusMeta()['open'];
 @endphp
 <article class="ticket-rail group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lift" style="--rail:{{ $meta['rail'] }}">
     <div class="p-4 pl-5">
@@ -28,8 +28,8 @@
             </span>
         </div>
         <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span class="text-[10.5px] text-slate-400">{{ $ticket['comments'] }} komentar · diperbarui {{ MockData::formatRelative($ticket['updated_at']) }}</span>
-            <a href="{{ route('tickets.show', ['code' => $ticket['code'], 'as' => $role]) }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-navy-600 transition group-hover:gap-2 hover:text-navy-800">Lihat detail <span class="text-[13px]"><x-ui.icon name="arrow-right" /></span></a>
+            <span class="text-[10.5px] text-slate-400">{{ $ticket['comments'] }} komentar · diperbarui {{ Ui::formatRelative($ticket['updated_at']) }}</span>
+            <a href="{{ route('tickets.show', ['code' => $ticket['code']]) }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-navy-600 transition group-hover:gap-2 hover:text-navy-800">Lihat detail <span class="text-[13px]"><x-ui.icon name="arrow-right" /></span></a>
         </div>
     </div>
 </article>

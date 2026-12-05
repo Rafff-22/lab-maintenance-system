@@ -1,5 +1,5 @@
 @php
-    use App\Support\MockData;
+    use App\Support\Ui;
 @endphp
 <div class="space-y-5">
 <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
@@ -14,9 +14,11 @@
                 <button type="button" wire:click="$set('scope', 'all')" class="text-navy-400 hover:text-navy-700" aria-label="Hapus filter cakupan"><x-ui.icon name="x" /></button>
             </span>
         @endif
-        <a href="{{ route('tickets.create', ['as' => $role]) }}" class="inline-flex items-center gap-1.5 rounded-lg bg-navy-600 px-3.5 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-navy-700">
-            <span class="text-[12px]"><x-ui.icon name="plus" /></span> Lapor kerusakan
-        </a>
+        @if (in_array($role, ['asisten', 'kepala_lab', 'super_admin'], true))
+            <a href="{{ route('tickets.create') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-navy-600 px-3.5 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-navy-700">
+                <span class="text-[12px]"><x-ui.icon name="plus" /></span> Lapor kerusakan
+            </a>
+        @endif
     </div>
 </section>
 
@@ -28,9 +30,7 @@
         @endphp
         @foreach ($tabs as $key => $label)
             @php
-                $count = $key === 'all'
-                    ? count(MockData::tickets())
-                    : count(array_filter(MockData::tickets(), fn ($t) => $t['status'] === $key));
+                $count = $statusCounts[$key] ?? 0;
                 $active = $status === $key;
             @endphp
             <button type="button" wire:click="setStatus('{{ $key }}')" class="flex shrink-0 items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2.5 text-[11.5px] font-semibold transition {{ $active ? 'border-navy-600 text-navy-900' : 'border-transparent text-slate-500 hover:text-navy-700' }}">
@@ -48,7 +48,7 @@
         </div>
         <select wire:model.live="priority" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] text-slate-600 shadow-sm focus:border-navy-300 focus:outline-none">
             <option value="all">Semua prioritas</option>
-            @foreach (MockData::priorityMeta() as $key => $meta)
+            @foreach ($priorities as $key => $meta)
                 <option value="{{ $key }}">{{ $meta['label'] }}</option>
             @endforeach
         </select>
@@ -70,14 +70,13 @@
 
     <div>
         @forelse ($tickets as $ticket)
-            @php $meta = MockData::statusMeta()[$ticket['status']]; @endphp
-            <a href="{{ route('tickets.show', ['code' => $ticket['code'], 'as' => $role]) }}" class="row-link group grid grid-cols-1 gap-3 border-b border-slate-100 px-4 py-3.5 last:border-0 md:grid-cols-[minmax(0,2.6fr)_1fr_1.05fr_1.15fr_1.1fr_auto] md:items-center md:gap-4">
+            <a href="{{ route('tickets.show', ['code' => $ticket['code']]) }}" class="row-link group grid grid-cols-1 gap-3 border-b border-slate-100 px-4 py-3.5 last:border-0 md:grid-cols-[minmax(0,2.6fr)_1fr_1.05fr_1.15fr_1.1fr_auto] md:items-center md:gap-4">
                 <div class="flex min-w-0 items-start gap-3">
                     <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-[16px] text-slate-400 ring-1 ring-inset ring-slate-200"><x-ui.icon name="monitor" /></span>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="code-chip text-[10px] font-semibold text-slate-500">{{ $ticket['code'] }}</span>
-                            <span class="text-[9.5px] text-slate-400">{{ MockData::formatRelative($ticket['created_at']) }}</span>
+                            <span class="text-[9.5px] text-slate-400">{{ Ui::formatRelative($ticket['created_at']) }}</span>
                         </div>
                         <p class="mt-0.5 truncate text-[12.5px] font-bold text-navy-900">{{ $ticket['computer'] }} <span class="font-normal text-slate-400">·</span> {{ $ticket['lab'] }}</p>
                         <p class="truncate text-[10.5px] text-slate-500">{{ $ticket['reporter'] }}</p>

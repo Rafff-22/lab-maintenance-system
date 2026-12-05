@@ -12,6 +12,20 @@ class TicketHistory extends Model
     public $timestamps = false;
 
     /**
+     * Riwayat tiket bersifat append-only (FR-14).
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new \RuntimeException('Riwayat tiket tidak dapat diubah.');
+        });
+
+        static::deleting(function (): void {
+            throw new \RuntimeException('Riwayat tiket tidak dapat dihapus.');
+        });
+    }
+
+    /**
      * Catat perubahan status atau lock. Riwayat tidak boleh diubah/dihapus.
      */
     public static function record(

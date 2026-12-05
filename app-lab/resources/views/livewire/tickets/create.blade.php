@@ -1,6 +1,3 @@
-@php
-    use App\Support\MockData;
-@endphp
 <div>
 @if ($submitted)
     <section class="mx-auto max-w-2xl">
@@ -12,7 +9,7 @@
                 <span class="code-chip text-[15px] font-bold text-navy-900">{{ $createdCode }}</span>
             </div>
             <div class="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
-                <a href="{{ route('tickets.show', ['code' => $createdCode, 'as' => $role]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white transition hover:bg-navy-700">Lihat detail tiket <x-ui.icon name="arrow-right" /></a>
+                <a href="{{ route('tickets.show', ['code' => $createdCode]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white transition hover:bg-navy-700">Lihat detail tiket <x-ui.icon name="arrow-right" /></a>
                 <button type="button" wire:click="createAnother" class="rounded-lg border border-slate-200 px-4 py-2.5 text-[11.5px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700">Buat laporan lain</button>
             </div>
         </div>
@@ -52,14 +49,14 @@
                 @if ($selected)
                     <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <div class="flex items-center justify-between">
-                            <span class="code-chip text-[12px] font-bold text-navy-900">{{ $selected['code'] }}</span>
-                            <span class="rounded-full px-2 py-0.5 text-[9.5px] font-bold ring-1 ring-inset {{ $selected['condition'] === 'rusak_permanen' ? 'bg-red-50 text-[#B91C1C] ring-red-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200' }}">{{ $selected['condition'] === 'rusak_permanen' ? 'Rusak Permanen' : 'Kondisi Normal' }}</span>
+                            <span class="code-chip text-[12px] font-bold text-navy-900">{{ $selected->code }}</span>
+                            <span class="rounded-full px-2 py-0.5 text-[9.5px] font-bold ring-1 ring-inset {{ $selected->condition === 'rusak_permanen' ? 'bg-red-50 text-[#B91C1C] ring-red-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200' }}">{{ $selected->condition === 'rusak_permanen' ? 'Rusak Permanen' : 'Kondisi Normal' }}</span>
                         </div>
-                        <p class="mt-1 text-[10px] text-slate-500">{{ $selected['lab'] }} · {{ $selected['spec'] }}</p>
+                        <p class="mt-1 text-[10px] text-slate-500">{{ $selected->lab?->name }} · {{ $selected->specification }}</p>
                     </div>
                 @endif
 
-                @if ($selected && $selected['condition'] === 'rusak_permanen')
+                @if ($selected && $selected->condition === 'rusak_permanen')
                     <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3">
                         <span class="mt-0.5 text-[16px] text-[#DC2626]"><x-ui.icon name="alert-triangle" /></span>
                         <div class="text-[11px] leading-relaxed text-[#991B1B]">
@@ -73,9 +70,9 @@
                     <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
                         <span class="mt-0.5 text-[16px] text-amber-600"><x-ui.icon name="alert-triangle" /></span>
                         <div class="text-[11px] leading-relaxed text-amber-800">
-                            <b>PC ini sudah memiliki tiket aktif ({{ $activeTicket['code'] }}).</b>
+                            <b>PC ini sudah memiliki tiket aktif ({{ $activeTicket->code }}).</b>
                             Laporan baru akan ditolak. Tambahkan komentar pada tiket tersebut untuk informasi tambahan.
-                            <a href="{{ route('tickets.show', ['code' => $activeTicket['code'], 'as' => $role]) }}" class="mt-1 block font-bold text-amber-900 underline">Buka tiket {{ $activeTicket['code'] }} →</a>
+                            <a href="{{ route('tickets.show', ['code' => $activeTicket->code]) }}" class="mt-1 block font-bold text-amber-900 underline">Buka tiket {{ $activeTicket->code }} →</a>
                         </div>
                     </div>
                 @endif
@@ -105,8 +102,8 @@
                 </div>
 
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-                    <a href="{{ route('dashboard.role', ['role' => $role, 'as' => $role]) }}" class="rounded-lg border border-slate-200 px-4 py-2.5 text-center text-[11.5px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700">Batal</a>
-                    <button type="submit" @disabled($activeTicket || ($selected && $selected['condition'] === 'rusak_permanen')) class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-slate-300">
+                    <a href="{{ route('dashboard') }}" class="rounded-lg border border-slate-200 px-4 py-2.5 text-center text-[11.5px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700">Batal</a>
+                    <button type="submit" @disabled($activeTicket || ($selected && $selected->condition === 'rusak_permanen')) class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-slate-300">
                         <span class="text-[13px]"><x-ui.icon name="plus" /></span> Kirim laporan
                     </button>
                 </div>
@@ -141,10 +138,10 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
                 <h2 class="text-[11.5px] font-bold text-navy-900">Estimasi SLA</h2>
                 <div class="mt-2.5 space-y-2">
-                    @foreach (MockData::slaPolicies() as $policy)
+                    @foreach ($slaPolicies as $policy)
                         <div class="flex items-center justify-between text-[10.5px]">
-                            <span class="flex items-center gap-1.5 font-semibold text-slate-600"><span class="h-2 w-2 rounded-full {{ MockData::priorityMeta()[$policy['priority']]['bar'] }}"></span>{{ $policy['label'] }}</span>
-                            <span class="font-bold text-navy-900">{{ $policy['days'] }} hari kerja</span>
+                            <span class="flex items-center gap-1.5 font-semibold text-slate-600"><span class="h-2 w-2 rounded-full {{ $priorities[$policy->priority]['bar'] }}"></span>{{ $priorities[$policy->priority]['label'] }}</span>
+                            <span class="font-bold text-navy-900">{{ $policy->target_working_days }} hari kerja</span>
                         </div>
                     @endforeach
                 </div>

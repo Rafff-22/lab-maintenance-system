@@ -13,6 +13,10 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+{{-- Indikator muat global saat Livewire memproses permintaan. --}}
+<div wire:loading.delay class="fixed inset-x-0 top-0 z-[999] h-0.5 overflow-hidden bg-navy-100" aria-hidden="true">
+    <div class="h-full w-full animate-pulse bg-navy-600"></div>
+</div>
 <div class="grid min-h-screen {{ $variant === 'register' ? 'lg:grid-cols-[0.95fr_1.05fr]' : 'lg:grid-cols-[1.05fr_0.95fr]' }}">
     {{-- Panel kiri --}}
     <section class="relative hidden overflow-hidden bg-navy-900 p-10 text-white blueprint lg:flex lg:flex-col">
@@ -68,7 +72,7 @@
         </div>
 
         <div class="relative flex items-center justify-between border-t border-white/10 pt-5 text-[9.5px] text-white/35">
-            <span>Prototipe Fase 2 · Data dummy</span>
+            <span>Sistem Pemeliharaan Lab</span>
             <span class="font-mono tracking-wider">LAB / 2026</span>
         </div>
     </section>
@@ -86,8 +90,8 @@
         {{ $slot }}
 
         <div class="mx-auto flex w-full max-w-md items-center justify-between border-t border-slate-200 pt-4 text-[9.5px] text-slate-400">
-            <span>© 2026 LabCare · Prototipe</span>
-            <span>Data dummy</span>
+            <span>© 2026 LabCare</span>
+            <span>Data tersimpan di basis data</span>
         </div>
     </section>
 </div>

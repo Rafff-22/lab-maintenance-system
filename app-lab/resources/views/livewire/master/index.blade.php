@@ -107,7 +107,7 @@
                     </thead>
                     <tbody>
                         @forelse ($computers as $pc)
-                            @php $ticket = $activeTicketMap->get($pc['code']); @endphp
+                            @php $ticket = $activeTicketMap[$pc['code']] ?? null; @endphp
                             <tr class="row-link border-b border-slate-100 last:border-0">
                                 <td class="px-4 py-3"><span class="code-chip font-bold text-navy-900">{{ $pc['code'] }}</span></td>
                                 <td class="px-4 py-3 text-slate-600">{{ $pc['lab'] }}</td>
@@ -123,7 +123,7 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($ticket)
-                                        <a href="{{ route('tickets.show', ['code' => $ticket['code'], 'as' => $role]) }}" class="inline-flex items-center gap-1 font-semibold text-navy-600 hover:text-navy-800">{{ $ticket['code'] }} <x-ui.icon name="arrow-right" /></a>
+                                        <a href="{{ route('tickets.show', ['code' => $ticket['code']]) }}" class="inline-flex items-center gap-1 font-semibold text-navy-600 hover:text-navy-800">{{ $ticket['code'] }} <x-ui.icon name="arrow-right" /></a>
                                     @else
                                         <span class="text-slate-300">—</span>
                                     @endif
@@ -146,7 +146,7 @@
             <span class="mt-0.5 text-[15px] text-[#DC2626]"><x-ui.icon name="lock" /></span>
             <p class="text-[10px] leading-relaxed text-red-900/70"><b>Rusak permanen</b> menonaktifkan pelaporan untuk unit tersebut sampai kondisinya dikembalikan menjadi normal oleh Kepala Lab atau Super Admin.</p>
         </div>
-        <a href="{{ route('tickets.index', ['as' => $role]) }}" class="shrink-0 text-[10px] font-bold text-[#B91C1C] hover:underline">Lihat tiket terkait →</a>
+        <a href="{{ route('tickets.index') }}" class="shrink-0 text-[10px] font-bold text-[#B91C1C] hover:underline">Lihat tiket terkait →</a>
     </div>
 
     {{-- Modal tambah lab --}}

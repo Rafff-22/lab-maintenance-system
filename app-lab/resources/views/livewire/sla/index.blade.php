@@ -1,5 +1,5 @@
 @php
-    use App\Support\MockData;
+    use App\Support\Ui;
 @endphp
 <div class="space-y-5">
 <section class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">

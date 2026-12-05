@@ -7,9 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['lab_id', 'code', 'specification', 'condition', 'status'])]
+#[Fillable(['lab_id', 'code', 'specification', 'condition', 'status', 'is_active'])]
 class Computer extends Model
 {
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
+
     public const CONDITION_NORMAL = 'normal';
 
     public const CONDITION_RUSAK_PERMANEN = 'rusak_permanen';

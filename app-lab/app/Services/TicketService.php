@@ -6,6 +6,7 @@ use App\Models\Computer;
 use App\Models\RepairLog;
 use App\Models\Role;
 use App\Models\Ticket;
+use App\Models\TicketComment;
 use App\Models\TicketHistory;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -197,6 +198,33 @@ class TicketService
         );
 
         return $ticket->refresh();
+    }
+
+    /**
+     * Tambahkan komentar pada tiket. Komentar bersifat append-only (FR-14).
+     */
+    public function addComment(User $actor, Ticket $ticket, string $body): TicketComment
+    {
+        $allowed = $actor->hasRole([Role::TEKNISI, Role::KEPALA_LAB, Role::SUPER_ADMIN])
+            || (int) $ticket->reporter_id === $actor->id;
+
+        if (! $allowed) {
+            throw new AuthorizationException('Anda tidak berhak mengomentari tiket ini.');
+        }
+
+        $body = trim($body);
+
+        if ($body === '') {
+            throw ValidationException::withMessages([
+                'comment' => 'Komentar wajib diisi.',
+            ]);
+        }
+
+        return TicketComment::create([
+            'ticket_id' => $ticket->id,
+            'user_id' => $actor->id,
+            'body' => $body,
+        ]);
     }
 
     /**

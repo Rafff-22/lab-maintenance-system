@@ -1,20 +1,31 @@
 @php
-    use App\Support\MockData;
+    use App\Services\DashboardService;
+    use App\Support\Ui;
 
-    $role = $role ?? 'asisten';
+    $currentUser = auth()->user();
+    $role = $role ?? $currentUser?->dashboardRole() ?? 'asisten';
     $title = $title ?? 'Dasbor';
     $subtitle = $subtitle ?? '';
     $page = $page ?? '';
-    $user = MockData::currentUser($role);
-    $nav = MockData::navFor($role);
-    $stats = MockData::stats();
-    $notifications = MockData::notifications();
-    $roles = MockData::roles();
-    $badgeCounts = [
-        'queue' => $stats['queue'],
-        'overdue' => $stats['overdue'],
-        'pending_users' => $stats['pending_users'],
+    $user = [
+        'name' => $currentUser?->name ?? 'Pengguna',
+        'email' => $currentUser?->email ?? '',
+        'role_label' => Ui::roleLabel($role),
     ];
+    $nav = Ui::navFor($role);
+    $badgeCounts = $currentUser ? app(DashboardService::class)->navigationBadges($currentUser) : [];
+    $notifications = $currentUser
+        ? $currentUser->notifications()->limit(8)->get()->map(fn ($notification): array => [
+            'id' => $notification->id,
+            'title' => $notification->data['title'] ?? 'Notifikasi',
+            'body' => $notification->data['body'] ?? '',
+            'tone' => $notification->data['tone'] ?? 'blue',
+            'icon' => $notification->data['icon'] ?? 'bell',
+            'at' => $notification->created_at?->toIso8601String(),
+            'read' => $notification->read_at !== null,
+        ])
+        : collect();
+    $unreadCount = $currentUser ? $currentUser->unreadNotifications()->count() : 0;
 @endphp
 <!DOCTYPE html>
 <html lang="id" class="h-full">
@@ -31,6 +42,10 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+{{-- Indikator muat global saat Livewire memproses permintaan. --}}
+<div wire:loading.delay class="fixed inset-x-0 top-0 z-[999] h-0.5 overflow-hidden bg-navy-100" aria-hidden="true">
+    <div class="h-full w-full animate-pulse bg-navy-600"></div>
+</div>
 <div x-data="{ sidebar: false, toasts: [] }" @keydown.escape.window="sidebar = false"
      @notify.window="toasts.push({ message: $event.detail.message, type: $event.detail.type || 'success' }); setTimeout(() => toasts.shift(), 4200)">
     <div class="min-h-screen lg:pl-64">
@@ -42,7 +57,7 @@
         >
             <div class="flex h-full flex-col bg-navy-900 text-white shadow-2xl">
                 <div class="border-b border-white/10 px-5 pb-5 pt-6">
-                    <a href="{{ route('dashboard.role', ['role' => $role, 'as' => $role]) }}" class="flex items-center gap-3 rounded-lg">
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg">
                         <span class="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-[20px] text-emerald-300 ring-1 ring-inset ring-white/15">
                             <x-ui.icon name="monitor" />
                         </span>
@@ -67,7 +82,7 @@
                                     @php
                                         $active = ($item['active'] ?? '') === $page;
                                         $badge = isset($item['badge_key']) ? ($badgeCounts[$item['badge_key']] ?? 0) : 0;
-                                        $href = route($item['route'], array_merge($item['params'] ?? [], ['as' => $role]));
+                                        $href = route($item['route'], $item['params'] ?? []);
                                     @endphp
                                     <a href="{{ $href }}"
                                        class="group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition {{ $active ? 'bg-white/10 text-white ring-1 ring-inset ring-white/10' : 'text-white/55 hover:bg-white/[0.06] hover:text-white' }}">
@@ -92,9 +107,12 @@
                             <p class="truncate text-xs font-bold text-white">{{ $user['name'] }}</p>
                             <p class="truncate text-[10px] text-white/45">{{ $user['role_label'] }}</p>
                         </div>
-                        <a href="{{ route('login') }}" class="grid h-8 w-8 place-items-center rounded-lg text-[16px] text-white/45 transition hover:bg-white/10 hover:text-white" title="Keluar" aria-label="Keluar dari akun">
-                            <x-ui.icon name="log-out" />
-                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="grid h-8 w-8 place-items-center rounded-lg text-[16px] text-white/45 transition hover:bg-white/10 hover:text-white" title="Keluar" aria-label="Keluar dari akun">
+                                <x-ui.icon name="log-out" />
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -113,7 +131,7 @@
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 text-[10.5px] font-medium text-slate-400">
-                            <a href="{{ route('dashboard.role', ['role' => $role, 'as' => $role]) }}" class="hidden hover:text-navy-600 sm:inline">{{ $user['role_label'] }}</a>
+                            <a href="{{ route('dashboard') }}" class="hidden hover:text-navy-600 sm:inline">{{ $user['role_label'] }}</a>
                             <span class="hidden sm:inline">/</span>
                             <span class="truncate text-slate-500">{{ $subtitle ?: 'Ruang kerja' }}</span>
                         </div>
@@ -121,48 +139,45 @@
                     </div>
 
                     <form action="{{ route('tickets.index') }}" method="get" class="hidden md:block" role="search">
-                        <input type="hidden" name="as" value="{{ $role }}">
                         <div class="relative">
                             <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-slate-400"><x-ui.icon name="search" /></span>
                             <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari tiket, PC, atau pelapor…" aria-label="Cari tiket, PC, atau pelapor" class="h-9 w-56 rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-[12px] text-ink shadow-sm transition placeholder:text-slate-400 focus:border-navy-300 focus:outline-none lg:w-64">
                         </div>
                     </form>
 
-                    <div class="hidden items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white/70 px-2 py-1.5 xl:flex" title="Pratinjau peran pada prototipe">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Peran demo</span>
-                        <select onchange="window.location.href = this.value" class="max-w-[7.5rem] cursor-pointer bg-transparent text-[11px] font-bold text-navy-700 focus:outline-none" aria-label="Ganti peran demo">
-                            @foreach ($roles as $key => $meta)
-                                <option value="{{ route('dashboard.role', ['role' => $key]) }}" @selected($key === $role)>{{ $meta['label'] }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     <div class="relative">
                         <button type="button" @click="notif = !notif; menu = false" class="relative grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-[17px] text-slate-500 shadow-sm transition hover:text-navy-600" aria-label="Notifikasi" :aria-expanded="notif">
                             <x-ui.icon name="bell" />
-                            <span class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#DC2626] px-1 text-[9px] font-bold text-white ring-2 ring-canvas">{{ count($notifications) }}</span>
+                            @if ($unreadCount > 0)
+                                <span class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#DC2626] px-1 text-[9px] font-bold text-white ring-2 ring-canvas">{{ $unreadCount }}</span>
+                            @endif
                         </button>
                         <div x-show="notif" x-transition x-cloak class="absolute right-0 top-full mt-2 w-[21rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lift" aria-label="Daftar notifikasi">
                             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                                 <p class="text-[12px] font-bold text-navy-900">Notifikasi</p>
-                                <button type="button" class="text-[10.5px] font-semibold text-navy-600 hover:text-navy-800">Tandai semua dibaca</button>
+                                <form method="POST" action="{{ route('notifications.read-all') }}">
+                                    @csrf
+                                    <button type="submit" class="text-[10.5px] font-semibold text-navy-600 hover:text-navy-800">Tandai semua dibaca</button>
+                                </form>
                             </div>
                             <div class="max-h-[22rem] overflow-y-auto thin-scrollbar">
-                                @foreach ($notifications as $notif)
+                                @forelse ($notifications as $notif)
                                     @php
                                         $tone = ['green' => 'bg-emerald-50 text-emerald-600', 'blue' => 'bg-blue-50 text-blue-600', 'red' => 'bg-red-50 text-[#DC2626]'][$notif['tone']] ?? 'bg-slate-100 text-slate-500';
                                     @endphp
-                                    <a href="{{ route('tickets.show', ['code' => $notif['ticket'], 'as' => $role]) }}" class="flex gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50">
+                                    <a href="{{ route('notifications.open', $notif['id']) }}" class="flex gap-3 border-b border-slate-100 px-4 py-3 transition hover:bg-slate-50 {{ $notif['read'] ? 'opacity-70' : '' }}">
                                         <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[16px] {{ $tone }}"><x-ui.icon :name="$notif['icon']" /></span>
                                         <span class="min-w-0 flex-1">
                                             <span class="block text-[12px] font-semibold leading-snug text-navy-900">{{ $notif['title'] }}</span>
                                             <span class="mt-0.5 block line-clamp-2 text-[11px] leading-relaxed text-slate-500">{{ $notif['body'] }}</span>
-                                            <span class="mt-1 block text-[10px] font-medium text-slate-400">{{ MockData::formatRelative($notif['at']) }}</span>
+                                            <span class="mt-1 block text-[10px] font-medium text-slate-400">{{ Ui::formatRelative($notif['at']) }}</span>
                                         </span>
                                     </a>
-                                @endforeach
+                                @empty
+                                    <p class="px-4 py-6 text-center text-[11px] text-slate-400">Belum ada notifikasi.</p>
+                                @endforelse
                             </div>
-                            <a href="{{ route('tickets.index', ['as' => $role, 'scope' => 'queue']) }}" class="block bg-slate-50 px-4 py-2.5 text-center text-[11px] font-semibold text-navy-600 hover:bg-slate-100">Lihat semua antrean</a>
+                            <a href="{{ route('tickets.index', ['scope' => 'queue']) }}" class="block bg-slate-50 px-4 py-2.5 text-center text-[11px] font-semibold text-navy-600 hover:bg-slate-100">Lihat semua antrean</a>
                         </div>
                     </div>
 
@@ -182,8 +197,11 @@
                                 <span class="mt-2 inline-flex"><x-ui.role-chip :role="$role" /></span>
                             </div>
                             <div class="p-1.5">
-                                <a href="{{ route('dashboard.role', ['role' => $role, 'as' => $role]) }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-[12px] font-medium text-slate-600 hover:bg-slate-50 hover:text-navy-700"><x-ui.icon name="layout-dashboard" /> Dasbor</a>
-                                <a href="{{ route('login') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-[12px] font-medium text-[#B91C1C] hover:bg-red-50"><x-ui.icon name="log-out" /> Keluar</a>
+                                <a href="{{ route('dashboard') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-[12px] font-medium text-slate-600 hover:bg-slate-50 hover:text-navy-700"><x-ui.icon name="layout-dashboard" /> Dasbor</a>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[12px] font-medium text-[#B91C1C] hover:bg-red-50"><x-ui.icon name="log-out" /> Keluar</button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -200,9 +218,9 @@
                 <div class="flex flex-col gap-2 text-[10.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
                     <p><span class="font-semibold text-slate-500">LabCare</span> · Sistem Pemeliharaan Perangkat Keras Lab Komputer</p>
                     <p class="flex items-center gap-2">
-                        <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Prototipe Fase 2</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Sistem aktif</span>
                         <span>·</span>
-                        <span>Data dummy</span>
+                        <span>Data tersimpan di basis data</span>
                     </p>
                 </div>
             </footer>

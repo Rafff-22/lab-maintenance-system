@@ -1,19 +1,18 @@
 @php
-    use App\Support\MockData;
-    $user = MockData::currentUser($role);
+    use App\Support\Ui;
 @endphp
 <div class="space-y-5">
 <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
     <div>
         <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-400">
-            <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> {{ MockData::todayLabel() }}</span>
+            <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> {{ Ui::todayLabel() }}</span>
             <span>·</span>
             <span>Shift pagi</span>
         </div>
         <h2 class="mt-1.5 text-[21px] font-extrabold tracking-tight text-navy-900">Halo, {{ $user['name'] }}</h2>
         <p class="mt-1 text-[11.5px] text-slate-500">{{ count($queue) }} tiket aktif dalam antrean · {{ $stats['overdue'] }} melewati SLA.</p>
     </div>
-    <a href="{{ route('tickets.index', ['scope' => 'queue', 'as' => $role]) }}" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700">
+    <a href="{{ route('tickets.index', ['scope' => 'queue']) }}" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700">
         <span class="text-[13px]"><x-ui.icon name="ticket" /></span> Buka antrean
     </a>
 </section>
@@ -32,7 +31,7 @@
                 <h2 class="text-[14px] font-extrabold tracking-tight text-navy-900">Antrean tiket</h2>
                 <p class="mt-0.5 text-[10.5px] text-slate-400">Diurutkan berdasarkan prioritas dan waktu masuk.</p>
             </div>
-            <a href="{{ route('tickets.index', ['as' => $role]) }}" class="text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Semua tiket →</a>
+            <a href="{{ route('tickets.index') }}" class="text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Semua tiket →</a>
         </div>
         <div>
             @forelse ($queue as $ticket)
@@ -46,17 +45,15 @@
                         </div>
                         <p class="mt-1.5 text-[12.5px] font-bold text-navy-900">{{ $ticket['computer'] }} <span class="font-normal text-slate-400">·</span> {{ $ticket['lab'] }}</p>
                         <p class="mt-0.5 line-clamp-1 text-[11px] text-slate-500">{{ $ticket['description'] }}</p>
-                        <p class="mt-1 text-[10px] text-slate-400">Pelapor {{ $ticket['reporter'] }} · {{ MockData::formatRelative($ticket['created_at']) }}</p>
+                        <p class="mt-1 text-[10px] text-slate-400">Pelapor {{ $ticket['reporter'] }} · {{ Ui::formatRelative($ticket['created_at']) }}</p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
-                        @if ($ticket['status'] === 'open' && ! in_array($ticket['code'], $accepted, true))
-                            <button type="button" wire:click="accept('{{ $ticket['code'] }}')" class="inline-flex items-center gap-1.5 rounded-lg bg-navy-600 px-3 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-navy-700">
+                        @if ($ticket['status'] === 'open')
+                            <button type="button" wire:click="accept('{{ $ticket['code'] }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 rounded-lg bg-navy-600 px-3 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-60">
                                 <span class="text-[12px]"><x-ui.icon name="lock" /></span> Terima & kunci
                             </button>
-                        @elseif (in_array($ticket['code'], $accepted, true))
-                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200"><x-ui.icon name="check" /> Diterima</span>
                         @endif
-                        <a href="{{ route('tickets.show', ['code' => $ticket['code'], 'as' => $role]) }}" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700">Detail</a>
+                        <a href="{{ route('tickets.show', ['code' => $ticket['code']]) }}" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700">Detail</a>
                     </div>
                 </div>
             @empty
@@ -73,11 +70,11 @@
             </div>
             <div class="space-y-2 p-3">
                 @forelse ($alerts as $ticket)
-                    <a href="{{ route('tickets.show', ['code' => $ticket['code'], 'as' => $role]) }}" class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/70 p-3 transition hover:bg-red-50">
+                    <a href="{{ route('tickets.show', ['code' => $ticket['code']]) }}" class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/70 p-3 transition hover:bg-red-50">
                         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-[15px] text-[#DC2626] ring-1 ring-red-200"><x-ui.icon name="alert-triangle" /></span>
                         <div class="min-w-0 flex-1">
                             <p class="text-[11px] font-bold text-[#991B1B]">{{ $ticket['code'] }} · {{ $ticket['computer'] }}</p>
-                            <p class="mt-0.5 text-[10.5px] leading-snug text-red-800/80">{{ $ticket['sla']['label'] }} · Prioritas {{ MockData::priorityMeta()[$ticket['priority']]['label'] }}</p>
+                            <p class="mt-0.5 text-[10.5px] leading-snug text-red-800/80">{{ $ticket['sla']['label'] }} · Prioritas {{ Ui::priorityMeta()[$ticket['priority']]['label'] }}</p>
                         </div>
                     </a>
                 @empty
@@ -92,11 +89,11 @@
             </div>
             <div>
                 @forelse ($locked as $ticket)
-                    <a href="{{ route('tickets.show', ['code' => $ticket['code'], 'as' => $role]) }}" class="row-link flex items-center gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
+                    <a href="{{ route('tickets.show', ['code' => $ticket['code']]) }}" class="row-link flex items-center gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
                         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-orange-50 text-[15px] text-[#EA580C] ring-1 ring-orange-200"><x-ui.icon name="lock" /></span>
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-[11.5px] font-bold text-navy-900">{{ $ticket['computer'] }} <span class="font-normal text-slate-400">·</span> {{ $ticket['code'] }}</p>
-                            <p class="text-[10px] text-slate-400">Dikunci {{ MockData::formatRelative($ticket['locked_at']) }}</p>
+                            <p class="text-[10px] text-slate-400">Dikunci {{ Ui::formatRelative($ticket['locked_at']) }}</p>
                         </div>
                         <span class="text-[13px] text-slate-300"><x-ui.icon name="chevron-right" /></span>
                     </a>

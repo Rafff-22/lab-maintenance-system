@@ -1,8 +1,7 @@
 @php
-    use App\Support\MockData;
-    $statusMeta = MockData::statusMeta();
+    use App\Support\Ui;
+    $statusMeta = Ui::statusMeta();
     $meta = $statusMeta[$status] ?? $statusMeta['open'];
-    $user = MockData::currentUser($role);
     $lockedByMe = $lockedBy && $lockedBy === $user['name'];
     $isActive = in_array($status, ['open', 'in_progress', 'waiting_sparepart'], true);
 @endphp
@@ -10,11 +9,11 @@
 
 {{-- Breadcrumb / back --}}
 <div class="flex flex-wrap items-center justify-between gap-2">
-    <a href="{{ route('tickets.index', ['as' => $role]) }}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 transition hover:text-navy-700">
+    <a href="{{ route('tickets.index') }}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 transition hover:text-navy-700">
         <span class="text-[13px]"><x-ui.icon name="arrow-left" /></span> Kembali ke daftar tiket
     </a>
     <div class="flex items-center gap-2 text-[10px] text-slate-400">
-        <span>Diperbarui {{ MockData::formatDateTime($ticket['updated_at']) }}</span>
+        <span>Diperbarui {{ Ui::formatDateTime($ticket['updated_at']) }}</span>
     </div>
 </div>
 
@@ -32,7 +31,7 @@
             <p class="mt-1 max-w-2xl text-[12px] leading-relaxed text-slate-500">{{ $ticket['description'] }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[10.5px] text-slate-500">
                 <span class="inline-flex items-center gap-1.5"><x-ui.avatar :name="$ticket['reporter']" size="h-5 w-5 text-[8px]" /> Pelapor <b class="font-semibold text-slate-700">{{ $ticket['reporter'] }}</b></span>
-                <span class="inline-flex items-center gap-1.5"><x-ui.icon name="calendar" /> {{ MockData::formatDateTime($ticket['created_at']) }}</span>
+                <span class="inline-flex items-center gap-1.5"><x-ui.icon name="calendar" /> {{ Ui::formatDateTime($ticket['created_at']) }}</span>
                 <span class="inline-flex items-center gap-1.5"><x-ui.icon name="wrench" /> {{ $ticket['technician'] ?: 'Belum ditugaskan' }}</span>
             </div>
         </div>
@@ -80,7 +79,7 @@
                     <div>
                         <p class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">{{ $lockedBy ? 'Tiket dikunci' : 'Tiket tidak terkunci' }}</p>
                         <h3 class="mt-0.5 text-[13px] font-bold text-navy-900">{{ $lockedBy ? 'Dipegang oleh '.$lockedBy : 'Kunci tiket untuk melanjutkan' }}</h3>
-                        <p class="mt-0.5 text-[11px] leading-relaxed text-slate-500">{{ $lockedBy ? 'Dikunci sejak '.MockData::formatDateTime($lockedAt).'. Lepas lock jika tiket akan dioper ke teknisi lain.' : 'Tiket ini belum dipegang teknisi. Kunci tiket agar perubahan tercatat atas nama Anda.' }}</p>
+                        <p class="mt-0.5 text-[11px] leading-relaxed text-slate-500">{{ $lockedBy ? 'Dikunci sejak '.Ui::formatDateTime($lockedAt).'. Lepas lock jika tiket akan dioper ke teknisi lain.' : 'Tiket ini belum dipegang teknisi. Kunci tiket agar perubahan tercatat atas nama Anda.' }}</p>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-wrap gap-2">
@@ -100,7 +99,7 @@
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-[19px] text-[#EA580C] ring-1 ring-inset ring-orange-200"><x-ui.icon name="lock" /></span>
                     <div>
                         <h3 class="text-[13px] font-bold text-navy-900">Sedang dikerjakan {{ $ticket['technician'] ?: 'Teknisi' }}</h3>
-                        <p class="mt-0.5 text-[11px] text-slate-500">{{ $lockedBy ? 'Lock dipegang sejak '.MockData::formatDateTime($lockedAt).'.' : 'Tiket sedang dalam proses perbaikan.' }}</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">{{ $lockedBy ? 'Lock dipegang sejak '.Ui::formatDateTime($lockedAt).'.' : 'Tiket sedang dalam proses perbaikan.' }}</p>
                     </div>
                 </div>
                 @if ($lockedBy)
@@ -198,19 +197,29 @@
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
-                            <label class="mb-1.5 block text-[10.5px] font-bold text-slate-600">Suku cadang (isi "Tidak ada" bila kosong)</label>
+                            <label class="mb-1.5 block text-[10.5px] font-bold text-slate-600">Suku cadang (isi "Tidak ada" bila kosong) <span class="text-[#DC2626]">*</span></label>
                             <input type="text" wire:model="spareParts" placeholder="Contoh: RAM DDR4 8 GB (1 unit)" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px] focus:border-navy-300 focus:outline-none">
+                            @error('spareParts') <p class="mt-1 text-[10px] text-[#B91C1C]">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="mb-1.5 block text-[10.5px] font-bold text-slate-600">Resolusi</label>
-                            <select wire:model="resolution" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11.5px] focus:border-navy-300 focus:outline-none">
+                            <select wire:model.live="resolution" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11.5px] focus:border-navy-300 focus:outline-none">
                                 <option value="diperbaiki">Diperbaiki</option>
-                                <option value="tidak_diperbaiki">Tidak dapat diperbaiki</option>
+                                <option value="tidak_dapat_diperbaiki">Tidak dapat diperbaiki</option>
                             </select>
+                            @error('resolution') <p class="mt-1 text-[10px] text-[#B91C1C]">{{ $message }}</p> @enderror
                         </div>
                     </div>
+                    @if ($resolution === 'tidak_dapat_diperbaiki')
+                        <div>
+                            <label class="mb-1.5 block text-[10.5px] font-bold text-slate-600">Alasan tidak dapat diperbaiki <span class="text-[#DC2626]">*</span></label>
+                            <textarea wire:model="resolutionReason" rows="2" placeholder="Jelaskan mengapa unit tidak dapat diperbaiki…" class="w-full rounded-lg border border-red-200 px-3 py-2 text-[11.5px] leading-relaxed focus:border-red-400 focus:outline-none"></textarea>
+                            @error('resolutionReason') <p class="mt-1 text-[10px] text-[#B91C1C]">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+                    @error('ticket') <p class="text-[10.5px] font-medium text-[#B91C1C]">{{ $message }}</p> @enderror
                     <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                        <button type="button" wire:click="resolve" class="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#15803D]"><x-ui.icon name="check-circle" /> Simpan & tandai selesai</button>
+                        <button type="button" wire:click="resolve" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 rounded-lg bg-[#16A34A] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-60"><x-ui.icon name="check-circle" /> Simpan & tandai selesai</button>
                         <button type="button" class="rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-amber-200 hover:text-amber-700" onclick="document.getElementById('waiting-form').classList.toggle('hidden')">Menunggu suku cadang</button>
                     </div>
                 </div>
@@ -235,14 +244,14 @@
             </div>
             <div class="divide-y divide-slate-100">
                 @foreach ($comments as $comment)
-                    @php $roleKey = MockData::roleKeyFromLabel($comment['role']); @endphp
+                    @php $roleKey = Ui::roleKeyFromLabel($comment['role']); @endphp
                     <div class="flex gap-3 px-5 py-4">
                         <x-ui.avatar :name="$comment['author']" size="h-8 w-8 text-[10px]" />
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-[11.5px] font-bold text-navy-900">{{ $comment['author'] }}</span>
                                 <x-ui.role-chip :role="$roleKey" />
-                                <span class="text-[9.5px] text-slate-400">{{ MockData::formatDateTime($comment['at']) }}</span>
+                                <span class="text-[9.5px] text-slate-400">{{ Ui::formatDateTime($comment['at']) }}</span>
                             </div>
                             <p class="mt-1 text-[11.5px] leading-relaxed text-slate-600">{{ $comment['body'] }}</p>
                         </div>
@@ -278,7 +287,7 @@
                                     <span class="text-[9.5px] text-slate-400">{{ $fromMeta['label'] }} → {{ $toMeta['label'] }}</span>
                                 @endif
                             </div>
-                            <p class="mt-0.5 text-[10.5px] text-slate-500">{{ $event['actor'] }} · {{ MockData::formatDateTime($event['at']) }}</p>
+                            <p class="mt-0.5 text-[10.5px] text-slate-500">{{ $event['actor'] }} · {{ Ui::formatDateTime($event['at']) }}</p>
                             @if ($event['note'] ?? false)
                                 <p class="mt-1 text-[10.5px] italic text-slate-400">{{ $event['note'] }}</p>
                             @endif
@@ -294,7 +303,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span class="text-[14px] text-slate-400"><x-ui.icon name="monitor" /></span> Informasi aset</h2>
-                <a href="{{ route('master.index', ['as' => $role]) }}" class="text-[10px] font-bold text-navy-600 hover:text-navy-800">Master →</a>
+                <a href="{{ route('master.index') }}" class="text-[10px] font-bold text-navy-600 hover:text-navy-800">Master →</a>
             </div>
             @if ($computer)
                 <div class="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
@@ -314,7 +323,7 @@
             <div class="mt-3 space-y-2 text-[10.5px]">
                 <div class="flex items-center justify-between"><span class="text-slate-500">Prioritas</span><x-ui.priority-badge :priority="$ticket['priority']" /></div>
                 <div class="flex items-center justify-between"><span class="text-slate-500">Status SLA</span><x-ui.sla-chip :sla="$ticket['sla']" /></div>
-                <div class="flex items-center justify-between"><span class="text-slate-500">Target</span><span class="font-semibold text-navy-900">{{ collect(MockData::slaPolicies())->firstWhere('priority', $ticket['priority'])['days'] ?? '—' }} hari kerja</span></div>
+                <div class="flex items-center justify-between"><span class="text-slate-500">Target</span><span class="font-semibold text-navy-900">{{ $slaTarget ?? '—' }} hari kerja</span></div>
             </div>
             <p class="mt-3 rounded-lg bg-slate-50 p-2 text-[9.5px] leading-relaxed text-slate-500">SLA berhenti sementara saat tiket berstatus menunggu suku cadang.</p>
         </section>
@@ -330,7 +339,7 @@
                 </div>
             </div>
             <div class="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-[10.5px]">
-                <div class="flex justify-between"><span class="text-slate-400">Dibuat</span><span class="font-medium text-slate-600">{{ MockData::formatDate($ticket['created_at']) }}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Dibuat</span><span class="font-medium text-slate-600">{{ Ui::formatDate($ticket['created_at']) }}</span></div>
                 <div class="flex justify-between"><span class="text-slate-400">Komentar</span><span class="font-medium text-slate-600">{{ count($comments) }}</span></div>
             </div>
         </section>

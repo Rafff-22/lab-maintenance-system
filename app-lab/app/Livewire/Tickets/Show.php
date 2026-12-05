@@ -2,17 +2,26 @@
 
 namespace App\Livewire\Tickets;
 
-use App\Livewire\Concerns\InteractsWithDemoRole;
-use App\Support\MockData;
+use App\Models\RepairLog;
+use App\Models\Role;
+use App\Models\SlaPolicy;
+use App\Models\Ticket;
+use App\Services\LockService;
+use App\Services\TicketNotifier;
+use App\Services\TicketService;
+use App\Support\TicketPresenter;
+use App\Support\Ui;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class Show extends Component
 {
-    use InteractsWithDemoRole;
-
     public string $code = '';
 
-    public string $status = 'open';
+    public string $status = Ticket::STATUS_OPEN;
 
     public ?string $lockedBy = null;
 
@@ -24,219 +33,326 @@ class Show extends Component
 
     public string $spareParts = '';
 
-    public string $resolution = 'diperbaiki';
+    public string $resolution = RepairLog::RESOLUTION_FIXED;
+
+    public string $resolutionReason = '';
 
     public string $waitingReason = '';
 
     public string $spareEstimate = '';
 
-    public array $comments = [];
+    public string $role = Role::ASISTEN;
 
     public function mount(string $code): void
     {
-        $ticket = MockData::findTicket($code);
+        $ticket = $this->findTicket($code);
 
-        if (! $ticket) {
-            abort(404);
-        }
+        Gate::authorize('view', $ticket);
 
-        $this->role = $this->resolveDemoRole();
-        $this->code = $ticket['code'];
-        $valid = array_keys(MockData::statusMeta());
-        $this->status = in_array(request('state'), $valid, true) ? request('state') : $ticket['status'];
-        $this->lockedBy = $ticket['locked_by'] ?? null;
-        $this->lockedAt = $ticket['locked_at'] ?? null;
-        $this->comments = $ticket['comments_data'] ?? $this->defaultComments($ticket);
-        $this->actionTaken = $ticket['action_taken'] ?? '';
-        $this->spareParts = $ticket['spare_parts'] ?? '';
-        $this->waitingReason = $ticket['waiting_reason'] ?? '';
-        $this->spareEstimate = $ticket['spare_estimate'] ?? '';
-        $this->resolution = $ticket['resolution'] ?? 'diperbaiki';
+        $this->role = auth()->user()->dashboardRole() ?? Role::ASISTEN;
+        $this->sync($ticket);
     }
 
-    public function addComment(): void
-    {
-        $this->validate(['newComment' => 'required|min:3|max:800']);
-
-        $this->comments[] = [
-            'author' => MockData::currentUser($this->role)['name'],
-            'role' => MockData::currentUser($this->role)['role_label'],
-            'at' => MockData::TODAY,
-            'body' => $this->newComment,
-        ];
-
-        $this->reset('newComment');
-        $this->dispatch('notify', message: 'Komentar berhasil ditambahkan.', type: 'success');
-    }
-
-    public function accept(): void
-    {
-        $this->status = 'in_progress';
-        $this->lockedBy = MockData::currentUser($this->role)['name'];
-        $this->lockedAt = MockData::TODAY;
-        $this->dispatch('notify', message: $this->code.' diterima dan dikunci.', type: 'success');
-    }
-
-    public function releaseLock(): void
-    {
-        $this->lockedBy = null;
-        $this->lockedAt = null;
-        $this->dispatch('notify', message: 'Kunci tiket dilepas.', type: 'info');
-    }
-
-    /** Mengunci kembali tiket yang lock-nya sudah dilepas. */
-    public function resume(): void
-    {
-        if ($this->status === 'open') {
-            $this->status = 'in_progress';
-        }
-
-        $this->lockedBy = MockData::currentUser($this->role)['name'];
-        $this->lockedAt = MockData::TODAY;
-        $this->dispatch('notify', message: 'Tiket dikunci untuk Anda. Lanjutkan penanganan.', type: 'success');
-    }
-
-    /** Melanjutkan perbaikan setelah menunggu suku cadang. */
-    public function continueRepair(): void
-    {
-        $this->status = 'in_progress';
-        $this->dispatch('notify', message: 'Status dikembalikan ke Dikerjakan.', type: 'info');
-    }
-
-    public function resolve(): void
+    public function addComment(TicketService $tickets, TicketNotifier $notifier): void
     {
         $this->validate([
-            'actionTaken' => 'required|min:5',
+            'newComment' => ['required', 'string', 'min:3', 'max:800'],
         ], [
-            'actionTaken.required' => 'Catatan tindakan wajib diisi sebelum menyimpan resolusi.',
+            'newComment.required' => 'Komentar wajib diisi.',
+            'newComment.min' => 'Komentar minimal 3 karakter.',
+            'newComment.max' => 'Komentar maksimal 800 karakter.',
         ]);
 
-        $this->status = 'resolved';
-        $this->lockedBy = null;
-        $this->lockedAt = null;
-        $this->dispatch('notify', message: 'Tiket ditandai selesai dan menunggu konfirmasi pelapor.', type: 'success');
+        $this->run(function () use ($tickets, $notifier): Ticket {
+            $ticket = $this->findTicket($this->code);
+            $comment = $tickets->addComment(auth()->user(), $ticket, $this->newComment);
+            $notifier->commentAdded($ticket, auth()->user(), $comment->body);
+            $this->reset('newComment');
+
+            return $ticket;
+        }, 'Komentar berhasil ditambahkan.');
     }
 
-    public function waitingSparepart(): void
+    public function accept(TicketService $tickets, TicketNotifier $notifier): void
+    {
+        $this->run(function () use ($tickets, $notifier): Ticket {
+            $ticket = $tickets->accept(auth()->user(), $this->findTicket($this->code));
+            $notifier->statusChanged(
+                $ticket,
+                auth()->user(),
+                'Tiket '.$ticket->code.' diterima teknisi',
+                auth()->user()->name.' mulai mengerjakan tiket Anda.',
+            );
+
+            return $ticket;
+        }, $this->code.' diterima dan dikunci atas nama Anda.');
+    }
+
+    public function releaseLock(LockService $locks): void
+    {
+        $this->run(function () use ($locks): Ticket {
+            $ticket = $this->findTicket($this->code);
+            $user = auth()->user();
+
+            return $user->hasRole([Role::KEPALA_LAB, Role::SUPER_ADMIN])
+                ? $locks->forceRelease($ticket, $user)
+                : $locks->release($ticket, $user);
+        }, 'Kunci tiket dilepas.');
+    }
+
+    public function resume(TicketService $tickets, LockService $locks): void
+    {
+        $this->run(function () use ($tickets, $locks): Ticket {
+            $ticket = $this->findTicket($this->code);
+            $user = auth()->user();
+
+            if ($ticket->status === Ticket::STATUS_OPEN) {
+                return $tickets->accept($user, $ticket);
+            }
+
+            return $locks->acquire($ticket, $user);
+        }, 'Tiket dikunci untuk Anda. Lanjutkan penanganan.');
+    }
+
+    public function continueRepair(TicketService $tickets): void
+    {
+        $this->run(
+            fn (): Ticket => $tickets->resumeWork(auth()->user(), $this->findTicket($this->code)),
+            'Status dikembalikan ke Dikerjakan.',
+        );
+    }
+
+    public function resolve(TicketService $tickets, TicketNotifier $notifier): void
     {
         $this->validate([
-            'waitingReason' => 'required|min:5',
-            'spareEstimate' => 'required|min:3',
+            'actionTaken' => ['required', 'string', 'min:5', 'max:2000'],
+            'spareParts' => ['required', 'string', 'max:255'],
+            'resolution' => ['required', 'in:'.RepairLog::RESOLUTION_FIXED.','.RepairLog::RESOLUTION_UNREPAIRABLE],
+            'resolutionReason' => ['required_if:resolution,'.RepairLog::RESOLUTION_UNREPAIRABLE, 'nullable', 'string', 'max:1000'],
+        ], [
+            'actionTaken.required' => 'Catatan tindakan wajib diisi sebelum menyimpan resolusi.',
+            'actionTaken.min' => 'Catatan tindakan minimal 5 karakter.',
+            'spareParts.required' => 'Kolom suku cadang wajib dijawab. Isi "Tidak ada" bila tidak ada suku cadang.',
+            'resolutionReason.required_if' => 'Alasan tidak dapat diperbaiki wajib diisi.',
+        ]);
+
+        $this->run(function () use ($tickets, $notifier): Ticket {
+            $ticket = $tickets->resolve(auth()->user(), $this->findTicket($this->code), [
+                'action_taken' => $this->actionTaken,
+                'spare_parts' => $this->spareParts,
+                'resolution' => $this->resolution,
+                'reason' => $this->resolutionReason,
+            ]);
+
+            $notifier->statusChanged(
+                $ticket,
+                auth()->user(),
+                'Tiket '.$ticket->code.' selesai dikerjakan',
+                'Teknisi sudah mengisi catatan perbaikan. Konfirmasi untuk menutup tiket.',
+            );
+
+            return $ticket;
+        }, 'Tiket ditandai selesai dan menunggu konfirmasi pelapor.');
+    }
+
+    public function waitingSparepart(TicketService $tickets, TicketNotifier $notifier): void
+    {
+        $this->validate([
+            'waitingReason' => ['required', 'string', 'min:5', 'max:1000'],
+            'spareEstimate' => ['required', 'string', 'min:3', 'max:255'],
         ], [
             'waitingReason.required' => 'Alasan menunggu suku cadang wajib diisi.',
+            'waitingReason.min' => 'Alasan menunggu suku cadang minimal 5 karakter.',
             'spareEstimate.required' => 'Perkiraan kebutuhan suku cadang wajib diisi.',
         ]);
 
-        $this->status = 'waiting_sparepart';
-        $this->dispatch('notify', message: 'Status diubah menjadi menunggu suku cadang.', type: 'info');
+        $this->run(function () use ($tickets, $notifier): Ticket {
+            $ticket = $tickets->setWaitingForSparepart(
+                auth()->user(),
+                $this->findTicket($this->code),
+                $this->waitingReason,
+                $this->spareEstimate,
+            );
+
+            $notifier->statusChanged(
+                $ticket,
+                auth()->user(),
+                'Tiket '.$ticket->code.' menunggu suku cadang',
+                $this->waitingReason.' · Perkiraan: '.$this->spareEstimate,
+            );
+
+            return $ticket;
+        }, 'Status diubah menjadi menunggu suku cadang.');
     }
 
-    public function confirm(): void
+    public function confirm(TicketService $tickets, TicketNotifier $notifier): void
     {
-        $this->status = 'closed';
-        $this->dispatch('notify', message: 'Tiket dikonfirmasi dan ditutup. Terima kasih.', type: 'success');
+        $this->run(function () use ($tickets, $notifier): Ticket {
+            $ticket = $tickets->confirm(auth()->user(), $this->findTicket($this->code));
+            $notifier->statusChanged(
+                $ticket,
+                auth()->user(),
+                'Tiket '.$ticket->code.' dikonfirmasi selesai',
+                'Pelapor mengonfirmasi perbaikan dan tiket ditutup.',
+            );
+
+            return $ticket;
+        }, 'Tiket dikonfirmasi dan ditutup. Terima kasih.');
     }
 
-    public function cancel(): void
+    public function cancel(TicketService $tickets): void
     {
-        $this->status = 'cancelled';
-        $this->dispatch('notify', message: 'Tiket dibatalkan.', type: 'info');
+        $this->run(
+            fn (): Ticket => $tickets->cancel(auth()->user(), $this->findTicket($this->code)),
+            'Tiket dibatalkan.',
+        );
     }
 
-    public function reopen(): void
+    public function reopen(TicketService $tickets, TicketNotifier $notifier): void
     {
-        $this->status = 'open';
-        $this->dispatch('notify', message: 'Tiket dibuka kembali.', type: 'info');
+        $this->run(function () use ($tickets, $notifier): Ticket {
+            $ticket = $tickets->reopen(auth()->user(), $this->findTicket($this->code));
+            $notifier->statusChanged(
+                $ticket,
+                auth()->user(),
+                'Tiket '.$ticket->code.' dibuka kembali',
+                auth()->user()->name.' membuka kembali tiket ini.',
+            );
+
+            return $ticket;
+        }, 'Tiket dibuka kembali.');
     }
 
-    public function render()
+    public function render(TicketPresenter $presenter): View
     {
-        $ticket = MockData::findTicket($this->code);
-        $computer = null;
+        $ticket = $this->findTicket($this->code);
+        $user = auth()->user();
 
-        foreach (MockData::computers() as $item) {
-            if ($item['code'] === $ticket['computer']) {
-                $computer = $item;
-                break;
-            }
-        }
+        $comments = $ticket->comments()
+            ->with('user.roles')
+            ->oldest()
+            ->get()
+            ->map(fn ($comment): array => [
+                'author' => $comment->user?->name ?? 'Pengguna',
+                'role' => Ui::roleLabel($comment->user?->roles->first()?->name ?? Role::ASISTEN),
+                'at' => $comment->created_at?->toIso8601String(),
+                'body' => $comment->body,
+            ])
+            ->all();
 
-        $isReporter = MockData::currentUser($this->role)['name'] === $ticket['reporter'];
-        $isTechnician = $this->role === 'teknisi';
-        $isSupervisor = in_array($this->role, ['kepala_lab', 'super_admin'], true);
+        $history = $ticket->histories()
+            ->with('user')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn ($event): array => [
+                'at' => $event->created_at?->toIso8601String(),
+                'actor' => $event->user?->name ?? 'Sistem',
+                'action' => $this->historyAction($event->to_status),
+                'from' => $event->from_status,
+                'to' => $event->to_status,
+                'note' => $event->note,
+            ])
+            ->all();
 
-        $history = $ticket['history_data'] ?? $this->buildHistory($ticket);
+        $computer = [
+            'code' => $ticket->computer?->code ?? '—',
+            'lab' => $ticket->computer?->lab?->name ?? '—',
+            'spec' => $ticket->computer?->specification ?? '—',
+            'condition' => $ticket->computer?->condition ?? 'normal',
+            'status' => $ticket->computer?->status ?? 'normal',
+        ];
 
         return view('livewire.tickets.show', [
-            'ticket' => $ticket,
+            'ticket' => $presenter->toArray($ticket),
             'computer' => $computer,
+            'comments' => $comments,
             'history' => $history,
-            'isReporter' => $isReporter,
-            'isTechnician' => $isTechnician,
-            'isSupervisor' => $isSupervisor,
+            'isReporter' => (int) $ticket->reporter_id === $user->id,
+            'isTechnician' => $user->hasRole(Role::TEKNISI),
+            'isSupervisor' => $user->hasRole([Role::KEPALA_LAB, Role::SUPER_ADMIN]),
+            'slaTarget' => SlaPolicy::query()->where('priority', $ticket->priority)->value('target_working_days'),
+            'user' => [
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
             'role' => $this->role,
         ])->layout('components.layouts.app', [
             'role' => $this->role,
-            'title' => 'Detail Tiket '.$ticket['code'],
-            'subtitle' => $ticket['computer'].' · '.$ticket['lab'],
+            'title' => 'Detail Tiket '.$ticket->code,
+            'subtitle' => $computer['code'].' · '.$computer['lab'],
             'page' => 'tickets.show',
         ]);
     }
 
-    private function defaultComments(array $ticket): array
+    private function findTicket(string $code): Ticket
     {
-        $comments = [[
-            'author' => $ticket['reporter'],
-            'role' => 'Asisten Lab',
-            'at' => $ticket['created_at'],
-            'body' => $ticket['description'],
-        ]];
-
-        if ($ticket['status'] !== 'open') {
-            $comments[] = [
-                'author' => $ticket['technician'] ?: 'Budi Santoso',
-                'role' => 'Teknisi',
-                'at' => $ticket['updated_at'],
-                'body' => 'Tiket sudah ditangani. Perkembangan perbaikan akan diperbarui pada halaman ini.',
-            ];
-        }
-
-        return $comments;
+        return Ticket::query()
+            ->with(['computer.lab', 'reporter.roles', 'lockedBy', 'repairLog.technician'])
+            ->where('code', $code)
+            ->firstOrFail();
     }
 
-    private function buildHistory(array $ticket): array
+    private function sync(Ticket $ticket): void
     {
-        $history = [[
-            'at' => $ticket['created_at'],
-            'actor' => $ticket['reporter'],
-            'action' => 'Tiket dibuat',
-            'from' => null,
-            'to' => 'open',
-            'note' => 'Laporan diterima sistem.',
-        ]];
+        $this->code = $ticket->code;
+        $this->status = $ticket->status;
+        $this->lockedBy = $ticket->lockedBy?->name;
+        $this->lockedAt = $ticket->locked_at?->toIso8601String();
+        $this->actionTaken = $ticket->repairLog?->action_taken ?? '';
+        $this->spareParts = $ticket->repairLog?->spare_parts ?? '';
+        $this->resolution = $ticket->repairLog?->resolution ?? RepairLog::RESOLUTION_FIXED;
+        $this->resolutionReason = $ticket->repairLog?->resolution_note ?? '';
+        $this->waitingReason = $ticket->waiting_reason ?? '';
+        $this->spareEstimate = $ticket->waiting_estimated_parts ?? '';
+    }
 
-        if ($ticket['technician']) {
-            $history[] = [
-                'at' => $ticket['locked_at'] ?? $ticket['updated_at'],
-                'actor' => $ticket['technician'],
-                'action' => 'Tiket diterima dan dikunci',
-                'from' => 'open',
-                'to' => 'in_progress',
-                'note' => 'Lock dipegang oleh '.$ticket['technician'].'.',
-            ];
+    /**
+     * Jalankan aksi tiket dan ubah error service menjadi error komponen.
+     *
+     * @param  callable(): Ticket  $action
+     */
+    private function run(callable $action, string $success): void
+    {
+        try {
+            $this->sync($action());
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $key => $messages) {
+                $this->addError($this->errorKey($key), $messages[0]);
+            }
+
+            return;
+        } catch (AuthorizationException $exception) {
+            $this->addError('ticket', $exception->getMessage());
+
+            return;
         }
 
-        if (in_array($ticket['status'], ['resolved', 'closed', 'waiting_sparepart'], true)) {
-            $history[] = [
-                'at' => $ticket['updated_at'],
-                'actor' => $ticket['technician'] ?: 'Sistem',
-                'action' => 'Status diperbarui',
-                'from' => 'in_progress',
-                'to' => $ticket['status'],
-                'note' => $ticket['sla']['label'] ?? '',
-            ];
-        }
+        $this->dispatch('notify', message: $success, type: 'success');
+    }
 
-        return $history;
+    private function errorKey(string $key): string
+    {
+        return match ($key) {
+            'action_taken' => 'actionTaken',
+            'spare_parts' => 'spareParts',
+            'reason' => 'resolutionReason',
+            'estimated_parts' => 'spareEstimate',
+            'comment' => 'newComment',
+            default => $key,
+        };
+    }
+
+    private function historyAction(?string $toStatus): string
+    {
+        return match ($toStatus) {
+            Ticket::STATUS_OPEN => 'Tiket dibuka',
+            Ticket::STATUS_IN_PROGRESS => 'Tiket dikerjakan',
+            Ticket::STATUS_WAITING_SPAREPART => 'Menunggu suku cadang',
+            Ticket::STATUS_RESOLVED => 'Tiket diselesaikan',
+            Ticket::STATUS_CLOSED => 'Tiket ditutup',
+            Ticket::STATUS_CANCELLED => 'Tiket dibatalkan',
+            default => 'Pembaruan tiket',
+        };
     }
 }

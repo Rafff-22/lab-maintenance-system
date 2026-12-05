@@ -29,7 +29,7 @@ Centang `[x]` setiap sub-task yang selesai. Kerjakan fase sesuai urutan dan hany
 - [x] Seeder: Super Admin awal, akun demo untuk setiap role, data lab dan PC, serta SLA default
 - [x] Autentikasi dan status `pending` untuk registrasi mandiri (FR-01)
 - [x] Penetapan role dan status user oleh Super Admin (FR-02)
-- [ ] CRUD master lab dan PC dengan kode PC unik (FR-03)
+- [x] CRUD master lab dan PC dengan kode PC unik (FR-03)
 - [x] Pembuatan laporan dengan validasi deskripsi kosong (FR-04, FR-05)
 - [x] Service aturan satu tiket aktif per PC dan blokir PC `rusak_permanen` (FR-06)
 - [x] Penerimaan tiket dan locking dengan auto-release, pelepasan manual, serta paksa lepas (FR-07)
@@ -38,15 +38,15 @@ Centang `[x]` setiap sub-task yang selesai. Kerjakan fase sesuai urutan dan hany
 - [x] Konfirmasi pelapor dan pembatalan tiket (FR-10, FR-11)
 - [x] Reopen dalam 7 hari (FR-12)
 - [x] Prioritas dan perhitungan SLA dari `sla_policies` (FR-13)
-- [ ] Pencatatan `ticket_histories` dan `ticket_comments` yang tidak dapat diubah (FR-14)
-- [ ] Notifikasi in-app (FR-16)
-- [ ] Policy dan Middleware RBAC untuk setiap route dan aksi
-- [ ] Unit test untuk setiap aturan bisnis tiket
+- [x] Pencatatan `ticket_histories` dan `ticket_comments` yang tidak dapat diubah (FR-14)
+- [x] Notifikasi in-app (FR-16)
+- [x] Policy dan Middleware RBAC untuk setiap route dan aksi
+- [x] Unit test untuk setiap aturan bisnis tiket
 
 ## Phase 4: Integration, Testing & Portfolio Wrap-up
-- [ ] Hubungkan seluruh tampilan ke komponen Livewire dan Service backend
-- [ ] Hapus seluruh mock data statis
-- [ ] Loading state, empty state, dan pesan error validasi dalam Bahasa Indonesia tampil jelas
+- [x] Hubungkan seluruh tampilan ke komponen Livewire dan Service backend
+- [x] Hapus seluruh mock data statis
+- [x] Loading state, empty state, dan pesan error validasi dalam Bahasa Indonesia tampil jelas
 - [ ] Uji skenario FR-01 sampai FR-16 secara fungsional
 - [ ] Uji hak akses RBAC untuk setiap role
 - [ ] Uji lock dan auto-release, serta SLA yang berhenti saat Waiting for Sparepart

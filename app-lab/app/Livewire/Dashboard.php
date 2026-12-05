@@ -2,67 +2,99 @@
 
 namespace App\Livewire;
 
-use App\Livewire\Concerns\InteractsWithDemoRole;
-use App\Support\MockData;
+use App\Models\Lab;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Services\DashboardService;
+use App\Services\TicketNotifier;
+use App\Services\TicketService;
+use App\Support\Ui;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class Dashboard extends Component
 {
-    use InteractsWithDemoRole;
+    public string $role = 'asisten';
 
-    /** Tiket yang diterima pada sesi demo ini (tanpa database). */
-    public array $accepted = [];
-
-    public function mount(?string $role = null): void
+    public function mount(): void
     {
-        $this->role = $this->resolveDemoRole($role);
+        $this->role = $this->currentUser()->dashboardRole() ?? 'asisten';
     }
 
-    public function accept(string $code): void
+    public function accept(string $code, TicketService $tickets, TicketNotifier $notifier): void
     {
-        if (! in_array($code, $this->accepted, true)) {
-            $this->accepted[] = $code;
+        $ticket = Ticket::query()->where('code', $code)->firstOrFail();
+
+        if (! Gate::allows('accept', $ticket)) {
+            $this->addError('ticket', 'Tiket ini tidak dapat Anda terima saat ini.');
+
+            return;
         }
 
-        $this->dispatch('notify', message: $code.' diterima dan dikunci atas nama '.MockData::currentUser($this->role)['name'].'.', type: 'success');
+        try {
+            $ticket = $tickets->accept($this->currentUser(), $ticket);
+        } catch (AuthorizationException $exception) {
+            $this->addError('ticket', $exception->getMessage());
+
+            return;
+        }
+
+        $notifier->statusChanged(
+            $ticket,
+            $this->currentUser(),
+            'Tiket '.$ticket->code.' diterima teknisi',
+            $this->currentUser()->name.' mulai mengerjakan tiket Anda.',
+        );
+
+        $this->dispatch('notify', message: $code.' diterima dan dikunci atas nama '.$this->currentUser()->name.'.', type: 'success');
     }
 
-    public function render()
+    public function render(DashboardService $dashboard): mixed
     {
-        $tickets = MockData::tickets();
-        $stats = MockData::stats();
+        $user = $this->currentUser();
+        $stats = $dashboard->statsFor($user);
         $view = 'livewire.dashboard.asisten';
-        $data = ['stats' => $stats, 'role' => $this->role];
+        $data = ['stats' => $stats, 'role' => $this->role, 'user' => $this->userArray($user)];
 
         if ($this->role === 'teknisi') {
             $view = 'livewire.dashboard.teknisi';
-            $queue = MockData::sortByPriority(array_filter($tickets, fn (array $ticket) => MockData::isActive($ticket)));
             $data += [
-                'queue' => $queue,
-                'locked' => array_values(array_filter($tickets, fn (array $ticket) => ($ticket['locked_by'] ?? null) === MockData::currentUser($this->role)['name'])),
-                'alerts' => array_values(array_filter($tickets, fn (array $ticket) => ($ticket['sla']['state'] ?? null) === 'overdue')),
-                'labLoad' => $this->labLoad($tickets),
+                'queue' => $dashboard->queue(),
+                'locked' => $dashboard->lockedBy($user),
+                'alerts' => $dashboard->overdue(),
+                'labLoad' => $dashboard->labLoad(),
             ];
         } elseif ($this->role === 'kepala_lab') {
             $view = 'livewire.dashboard.kepala-lab';
             $data += [
-                'attention' => array_slice(MockData::sortByPriority(array_values(array_filter($tickets, fn (array $ticket) => MockData::isActive($ticket) && in_array($ticket['sla']['state'] ?? null, ['overdue', 'risk'], true)))), 0, 5),
-                'labCondition' => $this->labCondition(),
-                'priorityBars' => $this->priorityBars($tickets),
-                'recent' => array_slice(MockData::sortByUpdated($tickets), 0, 6),
+                'attention' => $dashboard->attention(),
+                'labCondition' => $dashboard->labCondition(),
+                'priorityBars' => $dashboard->priorityBars(),
+                'recent' => $dashboard->recentTickets(),
             ];
         } elseif ($this->role === 'super_admin') {
             $view = 'livewire.dashboard.super-admin';
             $data += [
-                'pendingUsers' => array_values(array_filter(MockData::users(), fn (array $user) => $user['status'] === 'pending')),
-                'activity' => array_slice(MockData::sortByUpdated($tickets), 0, 6),
+                'pendingUsers' => $dashboard->pendingUsers(),
+                'activity' => $dashboard->recentTickets(),
+                'labs' => Lab::query()
+                    ->withCount('computers')
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn (Lab $lab): array => [
+                        'id' => (string) $lab->id,
+                        'name' => $lab->name,
+                        'location' => $lab->location ?? '—',
+                        'units' => $lab->computers_count,
+                    ])
+                    ->all(),
             ];
         } else {
-            $mine = array_values(array_filter($tickets, fn (array $ticket) => $ticket['reporter'] === 'Rani Puspitasari'));
             $data += [
-                'active' => MockData::sortByPriority(array_values(array_filter($mine, fn (array $ticket) => MockData::isActive($ticket)))),
-                'resolved' => array_values(array_filter($mine, fn (array $ticket) => $ticket['status'] === 'resolved')),
-                'recent' => array_slice(MockData::sortByUpdated($mine), 0, 5),
+                'active' => $dashboard->activeTicketsFor($user),
+                'resolved' => $dashboard->resolvedTicketsFor($user),
+                'recent' => $dashboard->recentTickets($user, 5),
             ];
         }
 
@@ -72,7 +104,7 @@ class Dashboard extends Component
             'kepala_lab' => ['Dasbor Kepala Lab', 'Pantauan operasional lab'],
             'super_admin' => ['Dasbor Super Admin', 'Ringkasan sistem dan pengguna'],
         ];
-        [$title, $subtitle] = $titles[$this->role];
+        [$title, $subtitle] = $titles[$this->role] ?? $titles['asisten'];
 
         return view($view, $data)->layout('components.layouts.app', [
             'role' => $this->role,
@@ -82,51 +114,25 @@ class Dashboard extends Component
         ]);
     }
 
-    private function labLoad(array $tickets): array
+    private function currentUser(): User
     {
-        return array_map(function (array $lab) use ($tickets) {
-            return [
-                'name' => $lab['name'],
-                'count' => count(array_filter($tickets, fn (array $ticket) => $ticket['lab'] === $lab['name'] && MockData::isActive($ticket))),
-            ];
-        }, MockData::labs());
+        /** @var User $user */
+        $user = auth()->user();
+
+        return $user;
     }
 
-    private function labCondition(): array
+    /**
+     * @return array<string, string>
+     */
+    private function userArray(User $user): array
     {
-        $computers = MockData::computers();
-
-        return array_map(function (array $lab) use ($computers) {
-            $units = array_values(array_filter($computers, fn (array $computer) => $computer['lab_id'] === $lab['id']));
-            $broken = count(array_filter($units, fn (array $computer) => $computer['status'] === 'rusak'));
-            $permanent = count(array_filter($units, fn (array $computer) => $computer['condition'] === 'rusak_permanen'));
-
-            return [
-                'name' => $lab['name'],
-                'location' => $lab['location'],
-                'total' => count($units),
-                'broken' => $broken,
-                'permanent' => $permanent,
-                'percent' => (int) round(($broken / max(1, count($units))) * 100),
-            ];
-        }, MockData::labs());
-    }
-
-    private function priorityBars(array $tickets): array
-    {
-        $active = array_filter($tickets, fn (array $ticket) => MockData::isActive($ticket));
-        $counts = [];
-
-        foreach (['kritis', 'tinggi', 'sedang', 'rendah'] as $priority) {
-            $counts[$priority] = count(array_filter($active, fn (array $ticket) => $ticket['priority'] === $priority));
-        }
-
-        $max = max(1, ...array_values($counts));
-
-        return array_map(fn (string $priority) => [
-            'priority' => $priority,
-            'count' => $counts[$priority],
-            'percent' => (int) round(($counts[$priority] / $max) * 100),
-        ], array_keys($counts));
+        return [
+            'name' => $user->name,
+            'email' => $user->email,
+            'username' => $user->username,
+            'role' => $this->role,
+            'role_label' => Ui::roleLabel($this->role),
+        ];
     }
 }

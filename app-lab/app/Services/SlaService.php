@@ -48,6 +48,46 @@ class SlaService
     }
 
     /**
+     * Status SLA untuk ditampilkan di antarmuka.
+     *
+     * @return array{state: string, label: string}
+     */
+    public function state(Ticket $ticket): array
+    {
+        if (in_array($ticket->status, [Ticket::STATUS_RESOLVED, Ticket::STATUS_CLOSED], true)) {
+            return ['state' => 'done', 'label' => 'Selesai'];
+        }
+
+        if ($ticket->status === Ticket::STATUS_CANCELLED) {
+            return ['state' => 'none', 'label' => 'Dibatalkan'];
+        }
+
+        if ($ticket->status === Ticket::STATUS_WAITING_SPAREPART) {
+            return ['state' => 'paused', 'label' => 'SLA berhenti · menunggu suku cadang'];
+        }
+
+        $deadline = $this->deadline($ticket);
+        $remaining = (int) ceil(now()->diffInWeekdays($deadline, true));
+
+        if (now()->greaterThan($deadline)) {
+            return [
+                'state' => 'overdue',
+                'label' => 'Lewat '.max(1, $remaining).' hari kerja',
+            ];
+        }
+
+        $policy = SlaPolicy::query()->where('priority', $ticket->priority)->first();
+        $target = (int) ($policy?->target_working_days ?? $this->targetWorkingDays($ticket->priority));
+        $warning = (int) ($policy?->warning_percent ?? 80);
+        $threshold = max(1, (int) ceil($target * (100 - $warning) / 100));
+
+        return [
+            'state' => $remaining <= $threshold ? 'risk' : 'safe',
+            'label' => 'Sisa '.max(1, $remaining).' hari kerja',
+        ];
+    }
+
+    /**
      * Hentikan hitungan SLA saat tiket masuk Waiting for Sparepart.
      */
     public function pause(Ticket $ticket): Ticket

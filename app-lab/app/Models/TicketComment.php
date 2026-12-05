@@ -10,6 +10,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TicketComment extends Model
 {
     /**
+     * Komentar tiket bersifat append-only (FR-14).
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new \RuntimeException('Komentar tiket tidak dapat diubah.');
+        });
+
+        static::deleting(function (): void {
+            throw new \RuntimeException('Komentar tiket tidak dapat dihapus.');
+        });
+    }
+
+    /**
      * @return BelongsTo<Ticket, $this>
      */
     public function ticket(): BelongsTo

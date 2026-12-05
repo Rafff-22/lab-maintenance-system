@@ -27,7 +27,7 @@
                 <a href="{{ route('login') }}" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-3.5 py-2.5 text-[11.5px] font-bold text-white transition hover:bg-navy-700">Kembali ke halaman masuk</a>
             </div>
         </div>
-        <p class="mt-4 text-center text-[10px] leading-relaxed text-slate-400">Ini prototipe statis. Tidak ada akun yang benar-benar dibuat atau dikirim ke server.</p>
+        <p class="mt-4 text-center text-[10px] leading-relaxed text-slate-400">Data pendaftaran tersimpan di basis data dan akan diverifikasi oleh Super Admin.</p>
     </div>
 @else
     <div class="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-10">
@@ -73,8 +73,9 @@
             </label>
             @error('terms') <span class="block text-[10px] text-[#B91C1C]">{{ $message }}</span> @enderror
 
-            <button type="submit" class="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-navy-600 text-[12px] font-bold text-white shadow-sm transition hover:bg-navy-700">
-                Kirim pendaftaran <span class="text-[13px]"><x-ui.icon name="arrow-right" /></span>
+            <button type="submit" wire:loading.attr="disabled" class="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-navy-600 text-[12px] font-bold text-white shadow-sm transition hover:bg-navy-700 disabled:cursor-wait disabled:opacity-70">
+                <span wire:loading.remove class="inline-flex items-center gap-1.5">Kirim pendaftaran <span class="text-[13px]"><x-ui.icon name="arrow-right" /></span></span>
+                <span wire:loading>Mengirim pendaftaran…</span>
             </button>
         </form>
 
