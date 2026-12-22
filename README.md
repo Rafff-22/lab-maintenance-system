@@ -1,17 +1,90 @@
 # LabCare — Sistem Pemeliharaan Perangkat Keras Lab Komputer
 
-Aplikasi web helpdesk berbasis tiket untuk mengelola pelaporan kerusakan, pengerjaan perbaikan, dan riwayat pemeliharaan PC lab komputer kampus. Pelaporan yang sebelumnya tersebar lewat kertas atau pesan pribadi kini tercatat rapi dalam satu alur: lapor → terima & kunci → kerjakan → konfirmasi.
+![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?logo=laravel&logoColor=white)
+![Livewire](https://img.shields.io/badge/Livewire-3.x-4E56A6)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-100%20passed-16A34A)
 
-## Ringkasan
+Aplikasi web helpdesk berbasis tiket untuk mengelola pelaporan kerusakan, pengerjaan perbaikan, dan riwayat pemeliharaan PC di lab komputer kampus. Alur utamanya: **lapor → terima & kunci → kerjakan → konfirmasi**.
 
-- **Asisten Lab** melaporkan kerusakan PC, memantau status tiket miliknya, menambah komentar, dan mengonfirmasi perbaikan.
-- **Teknisi** menerima tiket dari antrean, mengunci pengerjaan, memperbarui status/catatan/suku cadang, dan menyelesaikan perbaikan.
-- **Kepala Lab** memantau seluruh tiket dan kondisi aset, mengelola master lab/PC, serta mengatur kebijakan SLA.
-- **Super Admin** mengelola pengguna, penetapan role, dan seluruh fitur administrasi.
+![Dasbor Teknisi](docs/screenshots/03-dashboard-teknisi.png)
 
-Versi 1 (MVP) fokus pada alur inti pelaporan, penugasan, locking, SLA, riwayat, dan notifikasi in-app. Dasbor analitik lanjutan, ekspor PDF, dan Docker direncanakan untuk v2.
+## Daftar Isi
 
-## Fitur Utama (FR-01 – FR-16)
+- [Masalah & Solusi](#masalah--solusi)
+- [Fitur Utama](#fitur-utama)
+- [Tech Stack & Arsitektur](#tech-stack--arsitektur)
+- [Screenshot](#screenshot)
+- [Panduan Instalasi Lokal](#panduan-instalasi-lokal)
+- [Akun Demo](#akun-demo)
+- [Pengujian](#pengujian)
+- [Lisensi](#lisensi)
+
+---
+
+## Masalah & Solusi
+
+### Masalah
+
+Pelaporan kerusakan PC di lab komputer kampus masih dilakukan lewat kertas atau pesan pribadi (WhatsApp). Akibatnya:
+
+- Laporan mudah tenggelam di antara chat lain dan tidak ada antrean yang jelas.
+- Pelapor tidak tahu status perbaikan unitnya.
+- Teknisi bisa mengerjakan unit yang sama secara bersamaan karena tidak ada mekanisme penguncian.
+- Riwayat kerusakan dan perbaikan per unit tidak tercatat, sehingga sulit dievaluasi.
+- Target waktu perbaikan (SLA) tidak terukur dan tidak ada pengingat.
+
+### Solusi
+
+**LabCare** memusatkan seluruh alur pemeliharaan dalam satu aplikasi web berbasis tiket:
+
+| Sebelumnya | Dengan LabCare |
+|---|---|
+| Lapor lewat kertas / chat pribadi | Formulir laporan terstruktur (lab → PC → deskripsi → usulan prioritas) |
+| Laporan mudah hilang | Antrean tiket per status dengan filter lab, prioritas, dan pencarian |
+| Dua teknisi mengerjakan unit yang sama | Locking tiket + auto-release setelah tidak aktif |
+| Status perbaikan tidak jelas | Riwayat status, komentar, dan notifikasi in-app yang transparan |
+| Riwayat kerusakan tidak tercatat | Riwayat permanen per PC yang tidak dapat diubah atau dihapus |
+| SLA tidak terukur | Target SLA per prioritas, berhenti otomatis saat menunggu suku cadang |
+
+Peran pengguna:
+
+- **Asisten Lab** — melaporkan kerusakan, memantau tiket miliknya, menambah komentar, mengonfirmasi perbaikan.
+- **Teknisi** — menerima tiket dari antrean, mengunci pengerjaan, memperbarui status/catatan/suku cadang, menyelesaikan perbaikan.
+- **Kepala Lab** — memantau seluruh tiket dan kondisi aset, mengelola master lab/PC, serta mengatur kebijakan SLA.
+- **Super Admin** — mengelola pengguna, penetapan role, dan seluruh fitur administrasi.
+
+> Versi 1 (MVP) fokus pada alur inti pelaporan, penugasan, locking, SLA, riwayat, dan notifikasi in-app. Dasbor analitik lanjutan, ekspor PDF, dan Docker direncanakan untuk v2.
+
+---
+
+## Fitur Utama
+
+### Fitur per Peran
+
+| Peran | Kemampuan utama |
+|---|---|
+| **Asisten Lab** | Lapor kerusakan (dropdown lab → PC bertingkat), melihat tiket sendiri, menambah komentar, membatalkan tiket `Open` miliknya, mengonfirmasi tiket `Resolved`, reopen dalam 7 hari |
+| **Teknisi** | Antrean tiket, terima & kunci tiket, ubah prioritas, perbarui status, catat tindakan & suku cadang, ajukan `Waiting for Sparepart`, selesaikan perbaikan, lepas lock |
+| **Kepala Lab** | Dasbor ringkasan & PC bermasalah, seluruh daftar tiket, riwayat tiket & komentar, master lab & PC, set kondisi `Rusak Permanen`, paksa lepas lock, kelola SLA |
+| **Super Admin** | Semua akses Kepala Lab + manajemen pengguna, penetapan satu atau lebih role, aktivasi/nonaktifkan akun, persetujuan akun `pending` |
+
+### Aturan Bisnis yang Dijaga Sistem (Guardrails)
+
+- **Satu tiket aktif per PC.** Status aktif: `open`, `in_progress`, `waiting_sparepart`. Laporan baru pada PC yang sudah punya tiket aktif ditolak dan diarahkan untuk menambah komentar pada tiket tersebut.
+- **Validasi laporan kosong.** Deskripsi wajib diisi; sistem menampilkan pesan "Form tidak boleh ada yang kosong!".
+- **PC rusak permanen diblokir.** PC berkondisi `rusak_permanen` tidak dapat dilaporkan sampai kondisinya dikembalikan oleh Kepala Lab/Super Admin.
+- **Locking tiket.** Tiket yang diterima teknisi terkunci untuk teknisi tersebut. Lock dapat dilepas manual oleh pemegangnya, otomatis setelah tidak aktif melewati batas `TICKET_LOCK_TIMEOUT_MINUTES`, atau dipaksa lepas oleh Kepala Lab/Super Admin. Setiap perubahan lock dicatat di `ticket_histories`.
+- **SLA berhenti saat `waiting_sparepart`.** Waktu jeda diakumulasikan ke `sla_paused_seconds` dan batas SLA diperpanjang saat pengerjaan dilanjutkan.
+- **Penyelesaian tiket.** Status `resolved` hanya bisa disimpan jika `repair_logs` sudah berisi catatan tindakan dan kolom suku cadang sudah diisi (boleh "tidak ada"). Resolusi `tidak_dapat_diperbaiki` wajib mencantumkan alasan.
+- **Konfirmasi pelapor.** Tiket `resolved` tidak otomatis `closed`; menunggu konfirmasi pelapor.
+- **Reopen maksimal 7 hari** setelah perubahan status terakhir.
+- **Riwayat permanen.** `ticket_histories` tidak dapat diubah atau dihapus.
+- **RBAC di server.** Setiap route dan aksi dicek lewat Policy dan Middleware `role:...`, bukan hanya dengan menyembunyikan tombol di UI.
+
+### Pemetaan Kebutuhan Fungsional (FR-01 – FR-16)
 
 | Kode | Fitur |
 |---|---|
@@ -32,113 +105,76 @@ Versi 1 (MVP) fokus pada alur inti pelaporan, penugasan, locking, SLA, riwayat, 
 | FR-15 | Daftar tiket dan dasbor sederhana per role |
 | FR-16 | Notifikasi in-app saat tiket baru, komentar baru, dan perubahan status |
 
-Hak akses ditegakkan di server melalui Policy dan Middleware route (`role:...`), bukan hanya dengan menyembunyikan tombol di antarmuka.
+---
 
-## Tech Stack
+## Tech Stack & Arsitektur
 
-- **Backend:** Laravel 13 (PHP 8.3)
-- **Frontend:** Livewire 3 + Blade + Tailwind CSS + Vite
-- **Database:** MySQL (Laragon untuk pengembangan lokal), SQLite in-memory untuk pengujian
-- **Arsitektur:** MVC dengan Service class untuk aturan bisnis (`app/Services`)
-- **Autentikasi & otorisasi:** Laravel Auth + Policy + Middleware role
-- **Notifikasi:** in-app (database notifications)
-- **Pengujian:** PHPUnit + Livewire testing
+### Tech Stack
 
-## Screenshot
-
-| Login | Dasbor Asisten Lab |
+| Lapisan | Teknologi |
 |---|---|
-| ![Login](docs/screenshots/01-login.png) | ![Dasbor Asisten Lab](docs/screenshots/02-dashboard-asisten.png) |
+| Bahasa | PHP 8.3 |
+| Backend | Laravel 13.45 |
+| Frontend | Livewire 3.8 + Blade + Alpine.js (bundled Livewire) |
+| Styling | Tailwind CSS 3.4 + `@tailwindcss/forms` |
+| Build tool | Vite 8 + `laravel-vite-plugin` 3.2 |
+| Database | MySQL 8 (Laragon untuk pengembangan lokal), SQLite in-memory untuk pengujian |
+| Autentikasi | Laravel Auth (session) |
+| Otorisasi | Policy + Middleware role (RBAC) |
+| Notifikasi | In-app (database notifications) |
+| Pengujian | PHPUnit 12.5 + Livewire testing |
 
-| Dasbor Teknisi | Dasbor Kepala Lab |
-|---|---|
-| ![Dasbor Teknisi](docs/screenshots/03-dashboard-teknisi.png) | ![Dasbor Kepala Lab](docs/screenshots/04-dashboard-kepala-lab.png) |
+### Arsitektur
 
-![Master Lab & PC](docs/screenshots/05-master-data.png)
+Pola **MVC** dengan **Service class** sebagai satu-satunya tempat aturan bisnis tiket. Komponen Livewire hanya menangani state, validasi form, dan render; controller tidak memuat logika bisnis.
 
-## Panduan Instalasi (Lokal dengan Laragon)
-
-Prasyarat: PHP 8.3+, Composer, Node.js & npm, MySQL (Laragon).
-
-```bash
-# 1. Masuk ke folder aplikasi
-cd app-lab
-
-# 2. Salin konfigurasi lingkungan
-copy .env.example .env        # Windows
-# cp .env.example .env        # macOS/Linux
-
-# 3. Pasang dependensi
-composer install
-npm install
-
-# 4. Buat application key
-php artisan key:generate
-
-# 5. Siapkan database MySQL bernama lab_maintenance di Laragon,
-#    sesuaikan DB_DATABASE/DB_USERNAME/DB_PASSWORD pada .env,
-#    lalu jalankan migrasi dan seeder
-php artisan migrate --seed
-
-# 6. Bangun aset frontend
-npm run build
-
-# 7. Jalankan server
-php artisan serve --host=127.0.0.1 --port=8000
+```text
+Browser (Blade + Livewire + Alpine.js)
+        │
+        ▼
+routes/web.php  ──►  Middleware: auth, active, role:...
+        │
+        ▼
+Livewire Component (app/Livewire/**)
+  • state UI, validasi form, otorisasi aksi via Gate
+        │
+        ▼
+Service Layer (app/Services/**)
+  • TicketService        aturan tiket (lapor, terima, status, selesai, reopen)
+  • LockService          locking, pelepasan, auto-release
+  • SlaService           target & perhitungan SLA, pause/resume
+  • MasterDataService    lab, PC, kondisi aset
+  • UserService          penetapan role & status user
+  • DashboardService     agregasi data dasbor per role
+  • TicketNotifier       notifikasi in-app
+        │
+        ▼
+Eloquent Model (app/Models/**)  ──►  MySQL
 ```
 
-Buka `http://localhost:8000`.
+Komponen pendukung:
 
-### Penjadwalan Auto-Release Lock
+- **Policy** (`app/Policies/**`) — aturan akses per aksi tiket, master data, dan manajemen user.
+- **Middleware** (`app/Http/Middleware/**`) — `active` (menolak akun `pending`/`inactive`) dan `role:...` (pembatasan route per role).
+- **Notifications** (`app/Notifications/**`) — notifikasi database untuk tiket baru, komentar, dan perubahan status.
+- **Command terjadwal** (`php artisan tickets:release-expired-locks`) — dijadwalkan setiap menit di `routes/console.php` untuk auto-release lock.
 
-Lock tiket yang melewati batas tidak aktif dilepas otomatis oleh perintah:
+### Model Data
 
-```bash
-php artisan tickets:release-expired-locks
+```text
+users ──< role_user >── roles
+labs 1──< computers 1──< tickets
+                          ├──< ticket_comments
+                          ├──< ticket_histories   (append-only)
+                          └──0..1 repair_logs
+
+sla_policies (per priority: target_working_days, warning_percent)
+notifications (database notifications)
 ```
 
-Perintah ini sudah dijadwalkan setiap menit di `routes/console.php`. Saat pengembangan, jalankan scheduler Laravel:
+Tabel utama: `users`, `roles`, `role_user`, `labs`, `computers`, `tickets`, `ticket_comments`, `ticket_histories`, `repair_logs`, `sla_policies`.
 
-```bash
-php artisan schedule:work
-```
-
-Batas waktu tidak aktif diatur melalui variabel `TICKET_LOCK_TIMEOUT_MINUTES` di `.env` (default 30 menit). Lock dianggap kedaluwarsa bila tidak ada aktivitas tiket (perubahan status, riwayat, atau komentar) melewati batas tersebut.
-
-## Akun Demo
-
-Seluruh akun demo memakai kata sandi `password`.
-
-| Role | Nama | Email | Status |
-|---|---|---|---|
-| Super Admin | Siti Nurhaliza | `siti@lab.ac.id` | active |
-| Asisten Lab | Rani Puspitasari | `rani@lab.ac.id` | active |
-| Teknisi | Budi Santoso | `budi@lab.ac.id` | active |
-| Kepala Lab | Dr. Ahmad Fauzi | `ahmad@lab.ac.id` | active |
-| Tanpa role (contoh pending) | Yoga Pratama | `yoga@lab.ac.id` | pending |
-| Tanpa role (contoh pending) | Lestari Wulandari | `lestari@lab.ac.id` | pending |
-| Teknisi (nonaktif) | Hendra Gunawan | `hendra@lab.ac.id` | inactive |
-
-## Aturan Bisnis Penting
-
-- **Satu tiket aktif per PC.** Status aktif: `open`, `in_progress`, `waiting_sparepart`. Tiket baru hanya boleh dibuat bila tiket sebelumnya `closed` atau `cancelled`.
-- **Locking tiket.** Tiket yang diterima teknisi terkunci untuk teknisi tersebut. Lock dapat dilepas manual oleh pemegangnya, otomatis oleh sistem setelah tidak ada aktivitas, atau dipaksa lepas oleh Kepala Lab/Super Admin. Semua perubahan lock dicatat di `ticket_histories`.
-- **SLA berhenti saat `waiting_sparepart`.** Waktu jeda diakumulasikan ke `sla_paused_seconds` dan batas SLA diperpanjang saat pengerjaan dilanjutkan.
-- **Konfirmasi pelapor.** Tiket `resolved` tidak otomatis `closed`; menunggu konfirmasi pelapor.
-- **Reopen maksimal 7 hari** setelah perubahan status terakhir.
-- **Riwayat permanen.** `ticket_histories` tidak dapat diubah atau dihapus.
-- **Rusak permanen** hanya dapat diset Kepala Lab atau Super Admin; PC dengan kondisi ini tidak dapat dilaporkan.
-
-## Menjalankan Pengujian
-
-```bash
-cd app-lab
-php artisan test
-```
-
-Pengujian mencakup aturan bisnis tiket, locking dan auto-release, SLA, pembatalan/konfirmasi/reopen, master data, RBAC route per role, scope daftar tiket, dan notifikasi in-app.
-
-## Struktur Folder
+### Struktur Folder
 
 ```text
 lab-maintenance-system/
@@ -161,6 +197,188 @@ lab-maintenance-system/
     └── tests/             (Feature, Unit)
 ```
 
+---
+
+## Screenshot
+
+| Login | Dasbor Asisten Lab |
+|---|---|
+| ![Login](docs/screenshots/01-login.png) | ![Dasbor Asisten Lab](docs/screenshots/02-dashboard-asisten.png) |
+
+| Dasbor Teknisi | Dasbor Kepala Lab |
+|---|---|
+| ![Dasbor Teknisi](docs/screenshots/03-dashboard-teknisi.png) | ![Dasbor Kepala Lab](docs/screenshots/04-dashboard-kepala-lab.png) |
+
+| Master Lab & PC |
+|---|
+| ![Master Lab & PC](docs/screenshots/05-master-data.png) |
+
+---
+
+## Panduan Instalasi Lokal
+
+Panduan ini menggunakan **Laragon** di Windows (MySQL lokal), tetapi langkah yang sama berlaku untuk macOS/Linux dengan penyesuaian perintah salin file.
+
+### Prasyarat
+
+| Kebutuhan | Versi |
+|---|---|
+| PHP | 8.3 atau lebih baru (dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`) |
+| Composer | 2.x |
+| Node.js & npm | Node 22.13+ (disarankan, untuk `php artisan dev`); minimal sesuai Vite 8 |
+| MySQL | 8.x (bawaan Laragon) |
+| Git | versi terbaru |
+
+### Langkah demi Langkah
+
+**1. Clone repositori**
+
+```bash
+git clone https://github.com/<username>/lab-maintenance-system.git
+cd lab-maintenance-system/app-lab
+```
+
+**2. Salin konfigurasi lingkungan**
+
+```bash
+# Windows (Command Prompt / PowerShell)
+copy .env.example .env
+
+# macOS / Linux
+cp .env.example .env
+```
+
+Sesuaikan bagian database di `.env` (default Laragon: user `root` tanpa password):
+
+```ini
+APP_URL=http://localhost:8000
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=lab_maintenance
+DB_USERNAME=root
+DB_PASSWORD=
+
+# Batas waktu tidak aktif sebelum lock tiket dilepas otomatis (menit)
+TICKET_LOCK_TIMEOUT_MINUTES=30
+```
+
+**3. Pasang dependensi PHP dan JavaScript**
+
+```bash
+composer install
+npm install
+```
+
+**4. Buat application key**
+
+```bash
+php artisan key:generate
+```
+
+**5. Siapkan database MySQL**
+
+Buat database kosong bernama `lab_maintenance` melalui Laragon (menu **Database** / HeidiSQL), atau lewat CLI:
+
+```bash
+mysql -u root -e "CREATE DATABASE lab_maintenance CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+**6. Jalankan migrasi dan seeder**
+
+```bash
+php artisan migrate --seed
+```
+
+Perintah ini membuat seluruh tabel dan mengisi data awal:
+
+- 4 role (`asisten`, `teknisi`, `kepala_lab`, `super_admin`)
+- Akun Super Admin awal dan akun demo tiap role (lihat [Akun Demo](#akun-demo))
+- 4 ruang lab dan 30 unit PC (`PC-01` – `PC-30`), termasuk contoh PC rusak dan rusak permanen
+- 4 kebijakan SLA default (Kritis 1 hari, Tinggi 2 hari, Sedang 3 hari, Rendah 5 hari — hari kerja)
+
+Jika ingin menjalankan seeder ulang tanpa mengulang migrasi:
+
+```bash
+php artisan db:seed
+```
+
+**7. Bangun aset frontend**
+
+```bash
+npm run build
+```
+
+Untuk pengembangan dengan hot reload, gunakan `npm run dev` di terminal terpisah.
+
+**8. Jalankan aplikasi**
+
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Buka `http://localhost:8000`.
+
+Alternatif satu perintah (Laravel 13, butuh Node 22.13+): `php artisan dev` atau `composer run dev` menjalankan server PHP, Vite, queue worker, dan log tailing sekaligus.
+
+**9. (Opsional) Jalankan scheduler untuk auto-release lock**
+
+Command `tickets:release-expired-locks` sudah dijadwalkan setiap menit di `routes/console.php`. Agar berjalan saat pengembangan, jalankan scheduler di terminal terpisah:
+
+```bash
+php artisan schedule:work
+```
+
+Atau jalankan manual kapan saja:
+
+```bash
+php artisan tickets:release-expired-locks
+```
+
+Lock dianggap kedaluwarsa bila tidak ada aktivitas tiket (perubahan status, riwayat, atau komentar) melewati `TICKET_LOCK_TIMEOUT_MINUTES`.
+
+---
+
+## Akun Demo
+
+Seluruh akun demo hasil seeder memakai kata sandi **`password`**.
+
+| Role | Nama | Username | Email | Status |
+|---|---|---|---|---|
+| Super Admin | Siti Nurhaliza | `siti.nurhaliza` | `siti@lab.ac.id` | `active` |
+| Asisten Lab | Rani Puspitasari | `rani.puspita` | `rani@lab.ac.id` | `active` |
+| Teknisi | Budi Santoso | `budi.santoso` | `budi@lab.ac.id` | `active` |
+| Kepala Lab | Dr. Ahmad Fauzi | `ahmad.fauzi` | `ahmad@lab.ac.id` | `active` |
+| Tanpa role (contoh pending) | Yoga Pratama | `yoga.pratama` | `yoga@lab.ac.id` | `pending` |
+| Tanpa role (contoh pending) | Lestari Wulandari | `lestari.wulandari` | `lestari@lab.ac.id` | `pending` |
+| Teknisi (nonaktif) | Hendra Gunawan | `hendra.gunawan` | `hendra@lab.ac.id` | `inactive` |
+
+Catatan:
+
+- Akun `pending` belum memiliki role dan tidak bisa mengakses fitur sampai Super Admin menetapkan role dan mengaktifkannya.
+- Login menggunakan **email** atau **username** beserta kata sandi.
+- Akun `pending` dan `inactive` ditolak saat login dengan pesan yang menjelaskan statusnya.
+
+---
+
+## Pengujian
+
+```bash
+cd app-lab
+php artisan test
+```
+
+Cakupan pengujian (100 tes, 250 assertion):
+
+- Aturan bisnis tiket: laporan, satu tiket aktif per PC, PC rusak permanen, pembatalan, penyelesaian, konfirmasi, reopen 7 hari, riwayat permanen.
+- Locking: terima & kunci, pelepasan manual, auto-release, paksa lepas.
+- SLA: target per prioritas, pause/resume saat `waiting_sparepart`, deteksi overdue.
+- Master data lab & PC, penetapan role dan status user, registrasi & login.
+- RBAC route per role, scope daftar tiket, dan notifikasi in-app.
+
+---
+
 ## Lisensi
 
-Proyek portofolio akademik. Lihat `docs/PRD.md` untuk spesifikasi lengkap.
+Proyek portofolio akademik. Spesifikasi lengkap tersedia di [`docs/PRD.md`](docs/PRD.md) dan daftar pekerjaan di [`docs/TASKS.md`](docs/TASKS.md).
