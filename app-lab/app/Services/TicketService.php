@@ -60,6 +60,12 @@ class TicketService
             ]);
         }
 
+        if ($computer->is_active === false) {
+            throw ValidationException::withMessages([
+                'computer' => 'Aset ini sedang dinonaktifkan dan tidak dapat dilaporkan.',
+            ]);
+        }
+
         $blocking = Ticket::query()
             ->where('computer_id', $computer->id)
             ->whereNotIn('status', [Ticket::STATUS_CLOSED, Ticket::STATUS_CANCELLED])
@@ -149,6 +155,10 @@ class TicketService
      */
     public function cancel(User $assistant, Ticket $ticket): Ticket
     {
+        if (! $assistant->hasRole(Role::ASISTEN)) {
+            throw new AuthorizationException('Hanya Asisten Lab yang dapat membatalkan tiket.');
+        }
+
         if ((int) $ticket->reporter_id !== $assistant->id) {
             throw new AuthorizationException('Anda hanya dapat membatalkan tiket milik sendiri.');
         }
@@ -159,17 +169,23 @@ class TicketService
             ]);
         }
 
-        $ticket->forceFill(['status' => Ticket::STATUS_CANCELLED])->save();
+        return DB::transaction(function () use ($assistant, $ticket): Ticket {
+            $ticket->forceFill(['status' => Ticket::STATUS_CANCELLED])->save();
 
-        TicketHistory::record(
-            $ticket,
-            $assistant,
-            Ticket::STATUS_OPEN,
-            Ticket::STATUS_CANCELLED,
-            'Tiket dibatalkan oleh pelapor.',
-        );
+            if ($ticket->computer !== null && $ticket->computer->condition !== Computer::CONDITION_RUSAK_PERMANEN) {
+                $ticket->computer->forceFill(['status' => Computer::STATUS_NORMAL])->save();
+            }
 
-        return $ticket->refresh();
+            TicketHistory::record(
+                $ticket,
+                $assistant,
+                Ticket::STATUS_OPEN,
+                Ticket::STATUS_CANCELLED,
+                'Tiket dibatalkan oleh pelapor.',
+            );
+
+            return $ticket->refresh();
+        });
     }
 
     /**
@@ -441,6 +457,13 @@ class TicketService
             );
 
             $ticket->forceFill(['status' => Ticket::STATUS_RESOLVED])->save();
+
+            if ($fromStatus === Ticket::STATUS_WAITING_SPAREPART) {
+                $ticket->forceFill([
+                    'waiting_reason' => null,
+                    'waiting_estimated_parts' => null,
+                ])->save();
+            }
 
             $this->sla->resume($ticket->refresh());
             $this->locks->release($ticket->refresh(), $technician);

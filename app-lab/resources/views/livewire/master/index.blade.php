@@ -58,6 +58,14 @@
                         <span class="inline-flex items-center gap-1 font-semibold text-[#B91C1C]"><span class="h-1.5 w-1.5 rounded-full bg-[#DC2626]"></span>{{ $permanent }} permanen</span>
                     </div>
 
+                    <div class="mt-2 flex items-center justify-between text-[10px]">
+                        <span class="inline-flex items-center gap-1 font-semibold {{ $lab['is_active'] ? 'text-emerald-700' : 'text-slate-400' }}"><span class="h-1.5 w-1.5 rounded-full {{ $lab['is_active'] ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>{{ $lab['is_active'] ? 'Aktif' : 'Nonaktif' }}</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" wire:click="openLabModal('{{ $lab['id'] }}')" class="font-semibold text-slate-500 underline-offset-2 transition hover:text-navy-700 hover:underline">Ubah</button>
+                            <button type="button" wire:click="toggleLab('{{ $lab['id'] }}')" class="font-semibold text-slate-500 underline-offset-2 transition hover:text-navy-700 hover:underline">{{ $lab['is_active'] ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                        </div>
+                    </div>
+
                     <div class="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                         <button type="button" wire:click="openLab('{{ $lab['id'] }}')" class="inline-flex items-center gap-1 text-[10.5px] font-bold text-navy-600 hover:text-navy-800">Lihat unit PC <x-ui.icon name="arrow-right" /></button>
                         <button type="button" wire:click="openPcModal(null, '{{ $lab['id'] }}')" class="rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-500 transition hover:bg-slate-50">+ PC</button>
@@ -120,6 +128,9 @@
                                     @else
                                         <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">Normal</span>
                                     @endif
+                                    @unless ($pc['is_active'])
+                                        <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[9.5px] font-bold text-slate-500 ring-1 ring-inset ring-slate-200">Nonaktif</span>
+                                    @endunless
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($ticket)
@@ -129,7 +140,10 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    <button type="button" wire:click="openPcModal('{{ $pc['code'] }}')" class="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700"><x-ui.icon name="edit" /> Ubah</button>
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button" wire:click="openPcModal('{{ $pc['code'] }}')" class="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-navy-200 hover:text-navy-700"><x-ui.icon name="edit" /> Ubah</button>
+                                        <button type="button" wire:click="toggleComputer('{{ $pc['code'] }}')" class="rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-500 transition hover:border-amber-200 hover:text-amber-700">{{ $pc['is_active'] ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -149,12 +163,12 @@
         <a href="{{ route('tickets.index') }}" class="shrink-0 text-[10px] font-bold text-[#B91C1C] hover:underline">Lihat tiket terkait →</a>
     </div>
 
-    {{-- Modal tambah lab --}}
+    {{-- Modal tambah/ubah lab --}}
     @if ($showLabModal)
         <div class="fixed inset-0 z-[60] flex items-center justify-center bg-navy-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="lab-modal-title" wire:keydown.escape.window="closeModals" wire:click.self="closeModals">
             <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lift">
                 <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                    <h2 id="lab-modal-title" class="text-[14px] font-extrabold text-navy-900">Tambah ruang lab</h2>
+                    <h2 id="lab-modal-title" class="text-[14px] font-extrabold text-navy-900">{{ $editingLab ? 'Ubah ruang lab' : 'Tambah ruang lab' }}</h2>
                     <button type="button" wire:click="closeModals" class="grid h-8 w-8 place-items-center rounded-lg text-[16px] text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Tutup"><x-ui.icon name="x" /></button>
                 </div>
                 <form wire:submit="saveLab" class="space-y-4 p-5">
@@ -175,7 +189,7 @@
                     </label>
                     <div class="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                         <button type="button" wire:click="closeModals" class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50">Batal</button>
-                        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2 text-[11px] font-bold text-white transition hover:bg-navy-700"><x-ui.icon name="check" /> Simpan lab</button>
+                        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2 text-[11px] font-bold text-white transition hover:bg-navy-700"><x-ui.icon name="check" /> {{ $editingLab ? 'Simpan perubahan' : 'Simpan lab' }}</button>
                     </div>
                 </form>
             </div>

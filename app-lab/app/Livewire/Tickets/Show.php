@@ -41,6 +41,10 @@ class Show extends Component
 
     public string $spareEstimate = '';
 
+    public string $acceptPriority = '';
+
+    public string $priority = '';
+
     public string $role = Role::ASISTEN;
 
     public function mount(string $code): void
@@ -51,6 +55,7 @@ class Show extends Component
 
         $this->role = auth()->user()->dashboardRole() ?? Role::ASISTEN;
         $this->sync($ticket);
+        $this->acceptPriority = $ticket->priority;
     }
 
     public function addComment(TicketService $tickets, TicketNotifier $notifier): void
@@ -75,8 +80,24 @@ class Show extends Component
 
     public function accept(TicketService $tickets, TicketNotifier $notifier): void
     {
+        $this->validate([
+            'acceptPriority' => ['required', 'in:'.implode(',', [
+                Ticket::PRIORITY_KRITIS,
+                Ticket::PRIORITY_TINGGI,
+                Ticket::PRIORITY_SEDANG,
+                Ticket::PRIORITY_RENDAH,
+            ])],
+        ], [
+            'acceptPriority.required' => 'Pilih prioritas tiket sebelum menerima.',
+            'acceptPriority.in' => 'Prioritas tiket tidak dikenal.',
+        ]);
+
         $this->run(function () use ($tickets, $notifier): Ticket {
-            $ticket = $tickets->accept(auth()->user(), $this->findTicket($this->code));
+            $ticket = $tickets->accept(
+                auth()->user(),
+                $this->findTicket($this->code),
+                $this->acceptPriority,
+            );
             $notifier->statusChanged(
                 $ticket,
                 auth()->user(),
@@ -86,6 +107,26 @@ class Show extends Component
 
             return $ticket;
         }, $this->code.' diterima dan dikunci atas nama Anda.');
+    }
+
+    public function changePriority(TicketService $tickets): void
+    {
+        $this->validate([
+            'priority' => ['required', 'in:'.implode(',', [
+                Ticket::PRIORITY_KRITIS,
+                Ticket::PRIORITY_TINGGI,
+                Ticket::PRIORITY_SEDANG,
+                Ticket::PRIORITY_RENDAH,
+            ])],
+        ], [
+            'priority.required' => 'Pilih prioritas tiket.',
+            'priority.in' => 'Prioritas tiket tidak dikenal.',
+        ]);
+
+        $this->run(
+            fn (): Ticket => $tickets->changePriority(auth()->user(), $this->findTicket($this->code), $this->priority),
+            'Prioritas tiket diperbarui.',
+        );
     }
 
     public function releaseLock(LockService $locks): void
@@ -270,7 +311,9 @@ class Show extends Component
             'history' => $history,
             'isReporter' => (int) $ticket->reporter_id === $user->id,
             'isTechnician' => $user->hasRole(Role::TEKNISI),
+            'isLockHolder' => $ticket->locked_by !== null && (int) $ticket->locked_by === $user->id,
             'isSupervisor' => $user->hasRole([Role::KEPALA_LAB, Role::SUPER_ADMIN]),
+            'priorities' => Ui::priorityMeta(),
             'slaTarget' => SlaPolicy::query()->where('priority', $ticket->priority)->value('target_working_days'),
             'user' => [
                 'name' => $user->name,
@@ -305,6 +348,7 @@ class Show extends Component
         $this->resolutionReason = $ticket->repairLog?->resolution_note ?? '';
         $this->waitingReason = $ticket->waiting_reason ?? '';
         $this->spareEstimate = $ticket->waiting_estimated_parts ?? '';
+        $this->priority = $ticket->priority;
     }
 
     /**

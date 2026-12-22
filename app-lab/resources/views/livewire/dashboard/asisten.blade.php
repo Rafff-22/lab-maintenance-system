@@ -23,7 +23,7 @@
     <x-ui.stat-card label="Tiket aktif saya" :value="$stats['mine_active']" icon="ticket" tone="navy" tag="Aktif" hint="Terbuka, dikerjakan, atau menunggu suku cadang" />
     <x-ui.stat-card label="Menunggu konfirmasi" :value="$stats['mine_resolved']" icon="check-circle" tone="green" tag="Perlu tindakan" hint="Konfirmasi agar tiket dapat ditutup" />
     <x-ui.stat-card label="Total laporan saya" :value="$stats['mine_total']" icon="history" tone="slate" tag="Nov–Des" hint="Termasuk tiket selesai dan dibatalkan" />
-    <x-ui.stat-card label="Tiket selesai" :value="$stats['closed']" icon="check-circle" tone="orange" tag="Selesai" hint="Tiket yang sudah dikonfirmasi" />
+    <x-ui.stat-card label="Tiket selesai" :value="$stats['mine_done']" icon="check-circle" tone="orange" tag="Selesai" hint="Laporan Anda yang sudah selesai atau ditutup" />
 </section>
 
 <div class="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">

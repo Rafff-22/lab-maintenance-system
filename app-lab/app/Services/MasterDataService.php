@@ -26,8 +26,13 @@ class MasterDataService
             'name' => trim($data['name']),
             'location' => trim($data['location']),
             'capacity' => (int) $data['capacity'],
-            'is_active' => true,
-        ])->save();
+        ]);
+
+        if (! $lab->exists) {
+            $lab->is_active = true;
+        }
+
+        $lab->save();
 
         return $lab->refresh();
     }
@@ -58,8 +63,13 @@ class MasterDataService
             'specification' => trim($data['specification']),
             'condition' => $condition,
             'status' => $status,
-            'is_active' => true,
-        ])->save();
+        ]);
+
+        if (! $computer->exists) {
+            $computer->is_active = true;
+        }
+
+        $computer->save();
 
         return $computer->refresh();
     }
@@ -67,6 +77,30 @@ class MasterDataService
     public function isSupervisor(User $user): bool
     {
         return $user->hasRole([Role::KEPALA_LAB, Role::SUPER_ADMIN]);
+    }
+
+    /**
+     * Aktifkan atau nonaktifkan ruang lab.
+     */
+    public function setLabActive(User $actor, Lab $lab, bool $active): Lab
+    {
+        $this->authorize($actor);
+
+        $lab->forceFill(['is_active' => $active])->save();
+
+        return $lab->refresh();
+    }
+
+    /**
+     * Aktifkan atau nonaktifkan unit PC.
+     */
+    public function setComputerActive(User $actor, Computer $computer, bool $active): Computer
+    {
+        $this->authorize($actor);
+
+        $computer->forceFill(['is_active' => $active])->save();
+
+        return $computer->refresh();
     }
 
     private function authorize(User $actor): void

@@ -30,7 +30,7 @@ class Index extends Component
         $user = auth()->user();
         $this->role = $user->dashboardRole() ?? Role::ASISTEN;
 
-        $this->scope = in_array(request('scope'), ['mine', 'queue'], true)
+        $this->scope = in_array(request('scope'), ['mine', 'queue', 'all'], true)
             ? request('scope')
             : ($this->role === Role::ASISTEN ? 'mine' : ($this->role === Role::TEKNISI ? 'queue' : 'all'));
 

@@ -25,6 +25,8 @@ class Index extends Component
 
     public bool $showPcModal = false;
 
+    public ?string $editingLab = null;
+
     public ?string $editingPc = null;
 
     /** @var array{name: string, location: string, capacity: int} */
@@ -37,6 +39,8 @@ class Index extends Component
 
     public function mount(): void
     {
+        Gate::authorize('manage-master-data');
+
         $this->role = auth()->user()->dashboardRole() ?? Role::TEKNISI;
         $this->tab = in_array(request('tab'), ['labs', 'pcs'], true) ? request('tab') : 'labs';
         $this->labFilter = (string) request('lab', 'all');
@@ -53,12 +57,24 @@ class Index extends Component
         $this->tab = 'pcs';
     }
 
-    public function openLabModal(): void
+    public function openLabModal(?string $labId = null): void
     {
         Gate::authorize('manage-master-data');
 
         $this->resetValidation();
-        $this->labForm = ['name' => '', 'location' => '', 'capacity' => 30];
+        $this->editingLab = $labId;
+
+        if ($labId) {
+            $lab = Lab::query()->findOrFail($labId);
+            $this->labForm = [
+                'name' => $lab->name,
+                'location' => $lab->location ?? '',
+                'capacity' => $lab->capacity ?? 30,
+            ];
+        } else {
+            $this->labForm = ['name' => '', 'location' => '', 'capacity' => 30];
+        }
+
         $this->showLabModal = true;
     }
 
@@ -95,6 +111,7 @@ class Index extends Component
     {
         $this->showLabModal = false;
         $this->showPcModal = false;
+        $this->editingLab = null;
         $this->editingPc = null;
         $this->resetValidation();
     }
@@ -115,10 +132,18 @@ class Index extends Component
             'labForm.capacity.integer' => 'Kapasitas lab harus berupa angka.',
         ]);
 
-        $master->saveLab(auth()->user(), $this->labForm);
+        $lab = $this->editingLab
+            ? Lab::query()->findOrFail($this->editingLab)
+            : null;
+
+        $master->saveLab(auth()->user(), $this->labForm, $lab);
+
+        $message = $this->editingLab
+            ? 'Ruang lab '.trim($this->labForm['name']).' berhasil diperbarui.'
+            : 'Ruang lab berhasil ditambahkan.';
 
         $this->closeModals();
-        $this->dispatch('notify', message: 'Ruang lab berhasil ditambahkan.', type: 'success');
+        $this->dispatch('notify', message: $message, type: 'success');
     }
 
     public function savePc(MasterDataService $master): void
@@ -141,16 +166,17 @@ class Index extends Component
 
         $code = mb_strtoupper(trim($this->pcForm['code']));
         $existing = Computer::query()->where('code', $code)->first();
+        $editing = $this->editingPc
+            ? Computer::query()->where('code', $this->editingPc)->firstOrFail()
+            : null;
 
-        if (! $this->editingPc && $existing) {
+        if ($existing && $existing->id !== $editing?->id) {
             $this->addError('pcForm.code', 'Kode '.$code.' sudah dipakai. Kode PC harus unik.');
 
             return;
         }
 
-        $computer = $this->editingPc
-            ? Computer::query()->where('code', $this->editingPc)->firstOrFail()
-            : null;
+        $computer = $editing;
 
         $master->saveComputer(auth()->user(), [
             'code' => $code,
@@ -166,6 +192,34 @@ class Index extends Component
 
         $this->closeModals();
         $this->dispatch('notify', message: $message, type: 'success');
+    }
+
+    public function toggleLab(string $labId, MasterDataService $master): void
+    {
+        Gate::authorize('manage-master-data');
+
+        $lab = Lab::query()->findOrFail($labId);
+        $updated = $master->setLabActive(auth()->user(), $lab, ! $lab->is_active);
+
+        $this->dispatch(
+            'notify',
+            message: 'Lab '.$updated->name.' '.($updated->is_active ? 'diaktifkan.' : 'dinonaktifkan.'),
+            type: 'success',
+        );
+    }
+
+    public function toggleComputer(string $code, MasterDataService $master): void
+    {
+        Gate::authorize('manage-master-data');
+
+        $computer = Computer::query()->where('code', $code)->firstOrFail();
+        $updated = $master->setComputerActive(auth()->user(), $computer, ! $computer->is_active);
+
+        $this->dispatch(
+            'notify',
+            message: 'Unit '.$updated->code.' '.($updated->is_active ? 'diaktifkan.' : 'dinonaktifkan.'),
+            type: 'success',
+        );
     }
 
     public function render(): View

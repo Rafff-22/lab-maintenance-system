@@ -151,19 +151,31 @@ class TicketResolutionTest extends TicketDomainTestCase
         app(TicketService::class)->confirm($otherAssistant, $resolved);
     }
 
-    public function test_assistant_can_cancel_own_open_ticket(): void
+    public function test_assistant_can_cancel_own_open_ticket_and_computer_returns_to_normal(): void
     {
         $reporter = $this->userWithRole(Role::ASISTEN);
-        $ticket = $this->ticket($this->computer(), $reporter);
+        $computer = $this->computer(['status' => Computer::STATUS_RUSAK]);
+        $ticket = $this->ticket($computer, $reporter);
 
         $cancelled = app(TicketService::class)->cancel($reporter, $ticket);
 
         $this->assertSame(Ticket::STATUS_CANCELLED, $cancelled->status);
+        $this->assertSame(Computer::STATUS_NORMAL, $computer->fresh()->status);
         $this->assertDatabaseHas('ticket_histories', [
             'ticket_id' => $ticket->id,
             'from_status' => Ticket::STATUS_OPEN,
             'to_status' => Ticket::STATUS_CANCELLED,
         ]);
+    }
+
+    public function test_non_assistant_reporter_cannot_cancel_ticket(): void
+    {
+        $head = $this->userWithRole(Role::KEPALA_LAB);
+        $ticket = $this->ticket($this->computer(), $head);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(TicketService::class)->cancel($head, $ticket);
     }
 
     public function test_assistant_cannot_cancel_another_users_ticket(): void
@@ -186,6 +198,27 @@ class TicketResolutionTest extends TicketDomainTestCase
             'ticket',
             'Tiket hanya dapat dibatalkan saat berstatus Open.',
         );
+    }
+
+    public function test_resolving_from_waiting_sparepart_clears_waiting_fields(): void
+    {
+        [, $technician, , $ticket] = $this->acceptedTicket();
+
+        $waiting = app(TicketService::class)->setWaitingForSparepart(
+            $technician,
+            $ticket,
+            'RAM rusak dan harus dipesan.',
+            'RAM DDR4 8 GB',
+        );
+
+        $resolved = app(TicketService::class)->resolve($technician, $waiting, [
+            'action_taken' => 'Mengganti RAM yang dipesan.',
+            'spare_parts' => 'RAM DDR4 8 GB',
+        ]);
+
+        $this->assertSame(Ticket::STATUS_RESOLVED, $resolved->status);
+        $this->assertNull($resolved->waiting_reason);
+        $this->assertNull($resolved->waiting_estimated_parts);
     }
 
     /**

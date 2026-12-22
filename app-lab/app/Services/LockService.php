@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use App\Models\TicketHistory;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class LockService
@@ -77,13 +78,11 @@ class LockService
      */
     public function releaseExpired(): int
     {
-        $timeout = (int) config('tickets.lock_timeout_minutes', 30);
-
         $expired = Ticket::query()
             ->whereNotNull('locked_by')
             ->whereNotNull('locked_at')
-            ->where('locked_at', '<=', now()->subMinutes($timeout))
-            ->get();
+            ->get()
+            ->filter(fn (Ticket $ticket): bool => $this->isExpired($ticket));
 
         foreach ($expired as $ticket) {
             $this->doRelease(
@@ -111,7 +110,32 @@ class LockService
 
         $timeout = (int) config('tickets.lock_timeout_minutes', 30);
 
-        return $ticket->locked_at->lessThanOrEqualTo(now()->subMinutes($timeout));
+        return $this->lastActivityAt($ticket)->lessThanOrEqualTo(now()->subMinutes($timeout));
+    }
+
+    /**
+     * Waktu aktivitas terakhir pada tiket: lock, riwayat, atau komentar.
+     */
+    private function lastActivityAt(Ticket $ticket): Carbon
+    {
+        $latest = $ticket->locked_at ?? Carbon::now();
+
+        foreach ([
+            $ticket->histories()->max('created_at'),
+            $ticket->comments()->max('created_at'),
+        ] as $value) {
+            if ($value === null) {
+                continue;
+            }
+
+            $at = Carbon::parse($value);
+
+            if ($at->greaterThan($latest)) {
+                $latest = $at;
+            }
+        }
+
+        return $latest;
     }
 
     private function doRelease(Ticket $ticket, ?User $actor, string $note): Ticket

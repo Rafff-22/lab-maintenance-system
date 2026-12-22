@@ -127,4 +127,60 @@ class LockServiceTest extends TicketDomainTestCase
         $this->assertSame(0, app(LockService::class)->releaseExpired());
         $this->assertSame($technician->id, $ticket->fresh()->locked_by);
     }
+
+    public function test_comment_activity_extends_lock_timeout(): void
+    {
+        Carbon::setTestNow('2026-12-07 08:00:00');
+        $reporter = $this->userWithRole(Role::ASISTEN);
+        $technician = $this->userWithRole(Role::TEKNISI);
+        $ticket = app(TicketService::class)->accept($technician, $this->ticket($this->computer(), $reporter));
+
+        Carbon::setTestNow('2026-12-07 08:20:00');
+        app(TicketService::class)->addComment($technician, $ticket->fresh(), 'Sedang mengecek unit.');
+
+        Carbon::setTestNow('2026-12-07 08:45:00');
+        $this->assertSame(0, app(LockService::class)->releaseExpired());
+        $this->assertSame($technician->id, $ticket->fresh()->locked_by);
+
+        Carbon::setTestNow('2026-12-07 08:51:00');
+        $this->assertSame(1, app(LockService::class)->releaseExpired());
+    }
+
+    public function test_status_change_activity_extends_lock_timeout(): void
+    {
+        Carbon::setTestNow('2026-12-07 08:00:00');
+        $reporter = $this->userWithRole(Role::ASISTEN);
+        $technician = $this->userWithRole(Role::TEKNISI);
+        $ticket = app(TicketService::class)->accept($technician, $this->ticket($this->computer(), $reporter));
+
+        Carbon::setTestNow('2026-12-07 08:20:00');
+        app(TicketService::class)->setWaitingForSparepart(
+            $technician,
+            $ticket->fresh(),
+            'RAM rusak.',
+            'RAM DDR4 8 GB',
+        );
+
+        Carbon::setTestNow('2026-12-07 08:45:00');
+        $this->assertSame(0, app(LockService::class)->releaseExpired());
+
+        Carbon::setTestNow('2026-12-07 08:51:00');
+        $this->assertSame(1, app(LockService::class)->releaseExpired());
+    }
+
+    public function test_auto_release_command_releases_expired_locks(): void
+    {
+        Carbon::setTestNow('2026-12-07 08:00:00');
+        $reporter = $this->userWithRole(Role::ASISTEN);
+        $technician = $this->userWithRole(Role::TEKNISI);
+        $ticket = app(TicketService::class)->accept($technician, $this->ticket($this->computer(), $reporter));
+
+        Carbon::setTestNow('2026-12-07 08:31:00');
+
+        $this->artisan('tickets:release-expired-locks')
+            ->expectsOutput('1 lock tiket dilepas otomatis.')
+            ->assertSuccessful();
+
+        $this->assertNull($ticket->fresh()->locked_by);
+    }
 }

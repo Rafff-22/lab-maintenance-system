@@ -106,7 +106,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
             <h2 class="text-[11.5px] font-bold text-navy-900">Beban tiket per lab</h2>
             <div class="mt-3 space-y-3">
-                @php $maxLoad = max(1, ...array_column($labLoad, 'count')); @endphp
+                @php $maxLoad = max([1, ...array_column($labLoad, 'count')]); @endphp
                 @foreach ($labLoad as $row)
                     <div>
                         <div class="flex items-center justify-between text-[11px]">

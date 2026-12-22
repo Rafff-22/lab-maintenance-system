@@ -164,10 +164,7 @@ class Ui
                 ]],
                 ['group' => 'Tiket', 'items' => [
                     ['label' => 'Antrean Tiket', 'route' => 'tickets.index', 'params' => ['scope' => 'queue'], 'icon' => 'ticket', 'active' => 'tickets.index', 'badge_key' => 'queue'],
-                    ['label' => 'Semua Tiket', 'route' => 'tickets.index', 'icon' => 'history', 'active' => 'tickets.all'],
-                ]],
-                ['group' => 'Referensi', 'items' => [
-                    ['label' => 'Master Lab & PC', 'route' => 'master.index', 'icon' => 'monitor', 'active' => 'master.index'],
+                    ['label' => 'Semua Tiket', 'route' => 'tickets.index', 'params' => ['scope' => 'all'], 'icon' => 'history', 'active' => 'tickets.all'],
                 ]],
             ],
             Role::KEPALA_LAB => [

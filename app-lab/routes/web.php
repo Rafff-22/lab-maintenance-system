@@ -53,7 +53,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('tickets.create');
     Route::get('/tickets/{code}', TicketShow::class)->name('tickets.show');
 
-    Route::get('/master', MasterIndex::class)->name('master.index');
+    Route::get('/master', MasterIndex::class)
+        ->middleware('role:kepala_lab,super_admin')
+        ->name('master.index');
 
     Route::get('/sla', SlaIndex::class)
         ->middleware('role:kepala_lab,super_admin')

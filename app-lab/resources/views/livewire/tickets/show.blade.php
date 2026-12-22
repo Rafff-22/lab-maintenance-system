@@ -2,7 +2,7 @@
     use App\Support\Ui;
     $statusMeta = Ui::statusMeta();
     $meta = $statusMeta[$status] ?? $statusMeta['open'];
-    $lockedByMe = $lockedBy && $lockedBy === $user['name'];
+    $lockedByMe = $isLockHolder;
     $isActive = in_array($status, ['open', 'in_progress', 'waiting_sparepart'], true);
 @endphp
 <div class="space-y-5">
@@ -43,7 +43,7 @@
 <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
     @if ($status === 'open')
         @if ($isTechnician)
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div class="flex items-start gap-3">
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy-50 text-[19px] text-navy-600 ring-1 ring-inset ring-navy-200"><x-ui.icon name="lock" /></span>
                     <div>
@@ -52,7 +52,17 @@
                         <p class="mt-0.5 text-[11px] leading-relaxed text-slate-500">Terima tiket untuk mengubah status menjadi Dikerjakan dan mengunci tiket ini untuk Anda.</p>
                     </div>
                 </div>
-                <button type="button" wire:click="accept" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 py-2.5 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700"><x-ui.icon name="lock" /> Terima & kunci tiket</button>
+                <div class="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-end">
+                    <label class="block">
+                        <span class="mb-1 block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Prioritas</span>
+                        <select wire:model="acceptPriority" class="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 focus:border-navy-300 focus:outline-none sm:w-32">
+                            @foreach ($priorities as $key => $meta)
+                                <option value="{{ $key }}">{{ $meta['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <button type="button" wire:click="accept" class="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-navy-600 px-4 text-[11.5px] font-bold text-white shadow-sm transition hover:bg-navy-700"><x-ui.icon name="lock" /> Terima & kunci tiket</button>
+                </div>
             </div>
         @elseif ($isReporter)
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -186,10 +196,21 @@
         @endif
 
         {{-- Form tindakan teknisi --}}
-        @if ($isTechnician && in_array($status, ['in_progress', 'waiting_sparepart'], true))
+        @if ($isTechnician && $lockedByMe && in_array($status, ['in_progress', 'waiting_sparepart'], true))
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
                 <h2 class="flex items-center gap-2 text-[12px] font-bold text-navy-900"><span class="text-[14px] text-slate-400"><x-ui.icon name="sliders" /></span> Perbarui penanganan</h2>
                 <div class="mt-3 space-y-3">
+                    <div class="flex flex-wrap items-end gap-2 rounded-lg border border-slate-100 bg-slate-50/60 p-2.5">
+                        <label class="block">
+                            <span class="mb-1 block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Prioritas tiket</span>
+                            <select wire:model="priority" wire:change="changePriority" class="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 focus:border-navy-300 focus:outline-none">
+                                @foreach ($priorities as $key => $meta)
+                                    <option value="{{ $key }}">{{ $meta['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <p class="pb-1 text-[10px] leading-relaxed text-slate-400">Teknisi dapat menyesuaikan prioritas usulan pelapor.</p>
+                    </div>
                     <div>
                         <label class="mb-1.5 block text-[10.5px] font-bold text-slate-600">Catatan tindakan <span class="text-[#DC2626]">*</span></label>
                         <textarea wire:model="actionTaken" rows="3" placeholder="Jelaskan pemeriksaan dan perbaikan yang dilakukan…" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[11.5px] leading-relaxed focus:border-navy-300 focus:outline-none"></textarea>
@@ -303,7 +324,9 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="flex items-center gap-2 text-[11.5px] font-bold text-navy-900"><span class="text-[14px] text-slate-400"><x-ui.icon name="monitor" /></span> Informasi aset</h2>
-                <a href="{{ route('master.index') }}" class="text-[10px] font-bold text-navy-600 hover:text-navy-800">Master →</a>
+                @if ($isSupervisor)
+                    <a href="{{ route('master.index') }}" class="text-[10px] font-bold text-navy-600 hover:text-navy-800">Master →</a>
+                @endif
             </div>
             @if ($computer)
                 <div class="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
