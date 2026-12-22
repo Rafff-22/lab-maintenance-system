@@ -47,10 +47,10 @@ Centang `[x]` setiap sub-task yang selesai. Kerjakan fase sesuai urutan dan hany
 - [x] Hubungkan seluruh tampilan ke komponen Livewire dan Service backend
 - [x] Hapus seluruh mock data statis
 - [x] Loading state, empty state, dan pesan error validasi dalam Bahasa Indonesia tampil jelas
-- [ ] Uji skenario FR-01 sampai FR-16 secara fungsional
-- [ ] Uji hak akses RBAC untuk setiap role
-- [ ] Uji lock dan auto-release, serta SLA yang berhenti saat Waiting for Sparepart
-- [ ] Ambil 3–5 screenshot (Login, Dasbor tiap role, Fitur utama) ke `docs/screenshots/`
-- [ ] Tulis `README.md` dalam Bahasa Indonesia (ringkasan, fitur, tech stack, screenshot, panduan instalasi, tabel akun demo)
-- [ ] Semua item di file ini sudah `[x]`
-- [ ] Siapkan tag `v1.0.0`
+- [x] Uji skenario FR-01 sampai FR-16 secara fungsional
+- [x] Uji hak akses RBAC untuk setiap role
+- [x] Uji lock dan auto-release, serta SLA yang berhenti saat Waiting for Sparepart
+- [x] Ambil 3–5 screenshot (Login, Dasbor tiap role, Fitur utama) ke `docs/screenshots/`
+- [x] Tulis `README.md` dalam Bahasa Indonesia (ringkasan, fitur, tech stack, screenshot, panduan instalasi, tabel akun demo)
+- [x] Semua item di file ini sudah `[x]`
+- [x] Siapkan tag `v1.0.0`
